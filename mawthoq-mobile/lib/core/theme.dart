@@ -90,7 +90,17 @@ const Color mawthoqDanger = AppColors.danger;
 const Color mawthoqWarning = AppColors.warning;
 
 const List<BoxShadow> appCardShadow = [
-  BoxShadow(color: Color(0x0A08201A), blurRadius: 24, offset: Offset(0, 10)),
+  BoxShadow(
+    color: Color(0x0D08201A),
+    blurRadius: 20,
+    offset: Offset(0, 8),
+    spreadRadius: -2,
+  ),
+  BoxShadow(
+    color: Color(0x0508201A),
+    blurRadius: 6,
+    offset: Offset(0, 2),
+  ),
 ];
 
 ThemeData buildTheme() {

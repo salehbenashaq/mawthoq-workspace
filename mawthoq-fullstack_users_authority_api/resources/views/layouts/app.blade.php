@@ -31,7 +31,9 @@
             --primary-2: #0A5A4A;
             --mint: #DFF5EB;
             --mint-2: #B7EBD8;
+            --mint-bright: #7FE0C0;
             --sand: #F7F6F1;
+            --sand-card: #FAF9F5;
             --paper: #FFFFFF;
             --line: #E5E3D9;
             --line-strong: #D2CFC2;
@@ -48,9 +50,10 @@
             --radius: 16px;
             --radius-sm: 10px;
             --radius-lg: 24px;
-            --shadow-sm: 0 1px 2px rgba(8, 32, 26, .05);
-            --shadow: 0 24px 60px -28px rgba(8, 32, 26, .28);
-            --shadow-card: 0 12px 30px -18px rgba(8, 32, 26, .18);
+            --shadow-sm: 0 2px 4px rgba(8, 32, 26, .04);
+            --shadow: 0 24px 60px -28px rgba(8, 32, 26, .24);
+            --shadow-card: 0 8px 24px -12px rgba(8, 32, 26, .12), 0 2px 6px -2px rgba(8, 32, 26, .04);
+            --shadow-elevated: 0 16px 36px -12px rgba(8, 32, 26, .18), 0 4px 10px -2px rgba(8, 32, 26, .06);
             --font: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
         }
 
@@ -118,8 +121,13 @@
             border-radius: var(--radius);
             padding: 24px;
             box-shadow: var(--shadow-card);
+            transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .2s cubic-bezier(0.16, 1, 0.3, 1), border-color .2s ease;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-elevated);
         }
         .card.flat { box-shadow: none; }
+        .card.flat:hover { box-shadow: none; }
         .card.tight { padding: 18px; }
 
         .grid { display: grid; gap: 18px; }
@@ -237,16 +245,17 @@
 
         input[type=text], input[type=email], input[type=password], input[type=number],
         input[type=tel], input[type=file], select, textarea {
-            width: 100%; min-height: 46px; padding: 11px 14px;
-            border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
+            width: 100%; min-height: 48px; padding: 11px 16px;
+            border-radius: var(--radius-sm); border: 1.5px solid var(--line-strong);
             background: #fff; font-family: inherit; font-size: 14px; color: var(--ink);
-            transition: border-color .15s ease, box-shadow .15s ease;
+            transition: border-color .18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .18s cubic-bezier(0.16, 1, 0.3, 1), background-color .18s ease;
         }
         input[type=file] { padding: 9px 12px; font-size: 12.5px; }
         input::placeholder, textarea::placeholder { color: var(--muted); }
         input:focus, select:focus, textarea:focus {
             outline: none; border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(14, 115, 96, .13);
+            background-color: #FAFFFC;
+            box-shadow: 0 0 0 4px rgba(14, 115, 96, .12);
         }
         input[aria-invalid=true] { border-color: var(--danger); }
         textarea { min-height: 96px; resize: vertical; }
