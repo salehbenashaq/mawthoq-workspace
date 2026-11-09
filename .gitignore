@@ -1,0 +1,5 @@
+# Local development database instance (data, logs, socket)
+.localdb/
+
+# Composer scaffolder output
+create-project.log
