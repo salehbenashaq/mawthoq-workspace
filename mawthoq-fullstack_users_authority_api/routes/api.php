@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\ImeiCheckController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\TheftReportController;
 use App\Http\Controllers\Api\TransactionController;
@@ -31,8 +32,16 @@ use Illuminate\Support\Facades\Route;
 // Public area: no account required (Chapter 6).
 
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/register/verify', [AuthController::class, 'verifyRegistration'])->middleware('throttle:auth');
+Route::post('/register/resend', [AuthController::class, 'resendRegistration'])->middleware('throttle:3,1');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
 Route::post('/check-imei', [ImeiCheckController::class, 'check'])->middleware('throttle:imei-check');
+
+// Password reset for the mobile app; the emailed link opens the website form.
+Route::post('/forgot-password', [PasswordResetController::class, 'send'])
+    ->middleware('throttle:6,1');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+    ->middleware('throttle:6,1');
 
 // Individual and shop accounts.
 

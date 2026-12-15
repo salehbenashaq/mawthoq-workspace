@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Enums\IdentityStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminUserResource;
 use App\Models\User;
-use App\Services\AuditLogger;
+use App\Services\IdentityVerificationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -26,8 +27,14 @@ final class UserAdminController extends Controller
             $query->where('user_type', $type);
         }
 
+        // The identity decision is the only source of truth for verification;
+        // the is_verified column is a denormalised copy that may lag behind.
         if ($request->has('verified')) {
-            $query->where('is_verified', $request->boolean('verified'));
+            $request->boolean('verified')
+                ? $query->where('identity_status', IdentityStatus::Verified->value)
+                : $query->where(fn ($builder) => $builder
+                    ->whereNull('identity_status')
+                    ->orWhere('identity_status', '!=', IdentityStatus::Verified->value));
         }
 
         if ($search = trim((string) $request->query('q'))) {
@@ -40,24 +47,29 @@ final class UserAdminController extends Controller
         return AdminUserResource::collection($query->latest()->paginate(25));
     }
 
-    public function verify(Request $request, User $user, AuditLogger $auditLogger): AdminUserResource
-    {
+    /**
+     * Chapter 4.1: an account is only verified by approving its identity.
+     * There is no path that flips the flag on its own.
+     */
+    public function verify(
+        Request $request,
+        User $user,
+        IdentityVerificationService $identityVerification
+    ): AdminUserResource {
         $data = $request->validate([
-            'is_verified' => ['sometimes', 'boolean'],
+            'decision' => ['required', 'in:approved,rejected'],
+            'number_matches' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $verified = $data['is_verified'] ?? true;
-
-        $user->update(['is_verified' => (bool) $verified]);
-
-        $auditLogger->log(
-            $request->user(),
-            'user.verified',
+        $identityVerification->review(
             $user,
-            [],
-            ['is_verified' => (bool) $verified]
+            $request->user(),
+            $data['decision'],
+            (bool) ($data['number_matches'] ?? false),
+            $data['notes'] ?? null
         );
 
-        return new AdminUserResource($user->load('shop'));
+        return new AdminUserResource($user->fresh()->load('shop'));
     }
 }

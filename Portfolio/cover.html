@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Mawthoq — Portfolio Cover</title>
+<style>
+  @font-face { font-family: Plex; src: url(assets/fonts/IBMPlexSansArabic-Regular.ttf); font-weight: 400; }
+  @font-face { font-family: Plex; src: url(assets/fonts/IBMPlexSansArabic-Medium.ttf); font-weight: 500; }
+  @font-face { font-family: Plex; src: url(assets/fonts/IBMPlexSansArabic-SemiBold.ttf); font-weight: 600; }
+  @font-face { font-family: Plex; src: url(assets/fonts/IBMPlexSansArabic-Bold.ttf); font-weight: 700; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body { font-family: Plex, sans-serif; background: #041E19; -webkit-font-smoothing: antialiased; }
+
+  .stage {
+    position: relative; width: 1600px; height: 900px; overflow: hidden;
+    background:
+      radial-gradient(880px 720px at 26% 60%, rgba(18,135,110,.50), transparent 68%),
+      radial-gradient(620px 520px at 90% 6%, rgba(168,245,216,.13), transparent 70%),
+      radial-gradient(900px 500px at 60% 110%, rgba(10,58,46,.85), transparent 70%),
+      linear-gradient(158deg, #072B23 0%, #052019 46%, #03150F 100%);
+  }
+
+  /* fine editorial grid */
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(168,245,216,.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(168,245,216,.055) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(1000px 760px at 30% 52%, #000 10%, transparent 78%);
+    -webkit-mask-image: radial-gradient(1000px 760px at 30% 52%, #000 10%, transparent 78%);
+  }
+
+  /* technical arcs — structure behind the device cluster */
+  .arc { position: absolute; left: 62px; top: 54px; width: 872px; height: 872px; border-radius: 50%;
+    border: 1px solid rgba(127,224,192,.10); }
+  .arc.two { left: 128px; top: 120px; width: 736px; height: 736px; border-color: rgba(127,224,192,.065); }
+
+  .streak {
+    position: absolute; left: -260px; top: -320px; width: 940px; height: 720px;
+    transform: rotate(22deg); filter: blur(70px); opacity: .75;
+    background: linear-gradient(180deg, rgba(168,245,216,.10), rgba(168,245,216,0) 55%);
+    mask-image: radial-gradient(closest-side, #000 20%, transparent 78%);
+    -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 78%);
+  }
+
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(1100px 820px at 42% 46%, rgba(0,0,0,0) 42%, rgba(0,0,0,.34) 100%);
+  }
+
+  .surface {
+    position: absolute; left: 0; bottom: 0; width: 1600px; height: 300px;
+    background: linear-gradient(180deg, rgba(2,12,9,0) 0%, rgba(2,12,9,.42) 100%);
+  }
+
+  .grain {
+    position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .glow { position: absolute; border-radius: 50%; filter: blur(80px); }
+  .glow.a { width: 640px; height: 640px; left: 150px; top: 150px; background: rgba(15,122,99,.50); }
+  .glow.b { width: 380px; height: 380px; left: 520px; top: 380px; background: rgba(127,231,196,.22); }
+  .glow.c { width: 520px; height: 420px; right: 40px; top: -140px; background: rgba(168,245,216,.10); }
+
+  /* oversized brand glyph watermark */
+  .watermark {
+    position: absolute; left: 120px; top: 170px; width: 680px; height: 680px;
+    color: rgba(168,245,216,.05); opacity: 1;
+  }
+  .watermark svg { width: 100%; height: 100%; }
+
+  /* ---------------- copy column (RTL start) ---------------- */
+  .copy {
+    position: absolute; right: 56px; top: 0; width: 626px; height: 900px;
+    display: flex; flex-direction: column; justify-content: center;
+    text-align: right; z-index: 30;
+  }
+  .kicker {
+    font-family: Plex; font-size: 11px; font-weight: 600; letter-spacing: 3.2px;
+    color: rgba(168,245,216,.60); direction: ltr; text-align: right;
+    margin-bottom: 24px;
+  }
+  .lock { display: flex; align-items: center; gap: 18px; }
+  .mark {
+    width: 64px; height: 64px; border-radius: 19px; flex: none;
+    display: grid; place-items: center;
+    background: linear-gradient(152deg, rgba(183,235,216,.20), rgba(183,235,216,.05));
+    border: 1px solid rgba(183,235,216,.30);
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .mark svg { width: 33px; height: 33px; color: #B7EBD8; }
+  .name { font-size: 52px; font-weight: 700; color: #fff; line-height: 1; letter-spacing: -.5px; }
+  .pipe { width: 1px; height: 36px; background: rgba(255,255,255,.24); }
+  .latin { font-size: 23px; font-weight: 500; letter-spacing: 7px; color: #7FE0C0; line-height: 1; }
+
+  .headline {
+    margin-top: 38px; font-size: 55px; font-weight: 700; line-height: 1.30;
+    color: #F4FBF8; letter-spacing: -.4px;
+  }
+  .headline em {
+    font-style: normal; color: #A8F5D8;
+    background: linear-gradient(180deg, #F1FEF8 0%, #A8F5D8 55%, #7FE0C0 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .lede {
+    margin-top: 24px; max-width: 444px; font-size: 19px; font-weight: 400;
+    line-height: 1.78; color: rgba(226,246,238,.70); letter-spacing: .1px;
+    margin-inline-start: 0;
+  }
+
+  .rule { margin: 34px 0 26px; height: 1px; width: 420px; margin-inline-start: 0;
+    background: linear-gradient(to left, rgba(168,245,216,.55), rgba(168,245,216,0)); }
+
+  .features { display: flex; justify-content: flex-start; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .features span { font-size: 17.5px; font-weight: 500; color: rgba(226,246,238,.78); white-space: nowrap; }
+  .features i { width: 4px; height: 4px; border-radius: 50%; background: rgba(127,224,192,.75); display: block; }
+
+  .tech { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 36px; direction: ltr; }
+  .tech b {
+    font-size: 12.5px; font-weight: 600; letter-spacing: 2.6px; color: rgba(226,246,238,.72);
+    padding: 8px 15px; border-radius: 9px;
+    border: 1px solid rgba(168,245,216,.18);
+    background: rgba(255,255,255,.03);
+  }
+  .tech s { width: 1px; height: 18px; background: rgba(168,245,216,.22); display: block; text-decoration: none; }
+
+  /* ---------------- devices ---------------- */
+  .devices { position: absolute; left: 28px; top: 0; width: 900px; height: 900px; z-index: 10; }
+
+  .floor {
+    position: absolute; left: 30px; top: 566px; width: 766px; height: 120px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent 75%);
+    filter: blur(18px);
+  }
+
+  .monitor {
+    position: absolute; left: 18px; top: 84px; width: 800px;
+    transform: rotate(-2.2deg);
+    transform-origin: 70% 60%;
+  }
+  .bezel {
+    position: relative; padding: 13px 13px 15px; border-radius: 22px;
+    background: linear-gradient(168deg, #12211D 0%, #09140F 38%, #050C09 100%);
+    border: 1px solid rgba(168,245,216,.16);
+    box-shadow:
+      0 60px 90px -40px rgba(0,0,0,.85),
+      0 24px 50px -22px rgba(0,0,0,.7),
+      inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .bezel::after {
+    content: ""; position: absolute; inset: 0; border-radius: 22px; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 74%, rgba(168,245,216,.05) 100%);
+  }
+  .screen { position: relative; border-radius: 9px; overflow: hidden; background: #F7F6F1; }
+  .screen img { display: block; width: 100%; filter: url(#unsharp) contrast(1.04) saturate(1.02) brightness(.995); }
+  .screen::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.28), inset 0 0 16px rgba(0,0,0,.09);
+  }
+  .screen::before {
+    content: ""; position: absolute; z-index: 2; pointer-events: none;
+    left: -40%; top: -120%; width: 90%; height: 300%;
+    transform: rotate(24deg);
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.055) 45%, rgba(255,255,255,0));
+  }
+
+  .phone-glow {
+    position: absolute; left: 768px; top: 308px; width: 400px; height: 640px; z-index: 15;
+    border-radius: 50%; filter: blur(34px);
+    background: radial-gradient(closest-side, rgba(127,231,196,.40), rgba(127,231,196,.16) 44%, rgba(127,231,196,0) 74%);
+  }
+  .phone-glow.core {
+    left: 826px; top: 394px; width: 256px; height: 470px; filter: blur(48px);
+    background: radial-gradient(closest-side, rgba(168,245,216,.36), rgba(168,245,216,0) 72%);
+  }
+  .phone {
+    position: absolute; left: 796px; top: 366px; width: 236px; z-index: 20;
+    transform: rotate(2.4deg); transform-origin: 50% 100%;
+    filter: drop-shadow(-34px 44px 44px rgba(0,0,0,.68)) drop-shadow(0 0 22px rgba(127,224,192,.16));
+  }
+  .phone-body {
+    position: relative; padding: 11px; border-radius: 40px;
+    background: linear-gradient(160deg, #1B2C26 0%, #0A1512 30%, #050B09 100%);
+    border: 1px solid rgba(168,245,216,.30);
+    box-shadow: inset 1px 0 0 rgba(168,245,216,.20), inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(0,0,0,.6), 0 0 34px -6px rgba(127,224,192,.18);
+  }
+  .phone-screen { position: relative; border-radius: 30px; overflow: hidden; background: #F4F2EB; }
+  .phone-screen img { display: block; width: 100%; }
+  .phone-screen::after {
+    content: ""; position: absolute; inset: 0; border-radius: 30px; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.40), inset 0 0 20px rgba(0,0,0,.12);
+  }
+  .phone-body::before {
+    content: ""; position: absolute; inset: 0; border-radius: 40px; pointer-events: none; z-index: 3;
+    background: linear-gradient(118deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 24%, rgba(255,255,255,0) 78%, rgba(168,245,216,.10) 100%);
+  }
+  .island {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    width: 68px; height: 17px; border-radius: 999px; background: #040A08; z-index: 4;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .btn { position: absolute; width: 3px; border-radius: 3px; background: linear-gradient(180deg,#1d312a,#0b1714); }
+  .btn.pw { right: -3px; top: 138px; height: 56px; }
+  .btn.vu { left: -3px; top: 118px; height: 34px; }
+  .btn.vd { left: -3px; top: 164px; height: 34px; }
+
+  /* secondary surface: the authority panel as a floating browser window */
+  .admin-window {
+    position: absolute; left: 20px; top: 551px; width: 486px; z-index: 24;
+    transform: rotate(-1.7deg); transform-origin: 60% 100%;
+    filter: drop-shadow(0 30px 44px rgba(0,0,0,.72));
+  }
+  .admin-frame {
+    position: relative; padding: 7px; border-radius: 15px;
+    background: linear-gradient(168deg, #16241F 0%, #0A1411 45%, #050B09 100%);
+    border: 1px solid rgba(230,200,138,.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 0 30px -8px rgba(230,200,138,.16);
+  }
+  .admin-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 25px; padding: 0 6px 0 8px; direction: rtl;
+  }
+  .admin-bar .dots { display: flex; gap: 5px; direction: ltr; }
+  .admin-bar .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(168,245,216,.22); display: block; }
+  .admin-bar span {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .3px; color: #EBD3A3;
+  }
+  .admin-bar span b {
+    width: 5px; height: 5px; border-radius: 50%; background: #E6C88A; display: block;
+    box-shadow: 0 0 0 3px rgba(230,200,138,.16);
+  }
+  .admin-screen {
+    position: relative; border-radius: 6px; overflow: hidden; background: #F7F6F1;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.35);
+  }
+  .admin-screen img { display: block; width: 100%; filter: url(#unsharp) contrast(1.04) saturate(1.02) brightness(.995); }
+  .admin-screen::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.3), inset 0 0 14px rgba(0,0,0,.08);
+  }
+
+  /* section label above the website screen */
+  .chip {
+    position: absolute; left: 26px; top: 46px; z-index: 26;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(5,26,21,.62); border: 1px solid rgba(168,245,216,.20);
+    backdrop-filter: blur(8px);
+    font-size: 11px; font-weight: 600; color: rgba(226,246,238,.86); letter-spacing: .2px;
+  }
+  .chip i { width: 5px; height: 5px; border-radius: 50%; background: #7FE0C0; display: block; box-shadow: 0 0 0 3px rgba(127,224,192,.16); }
+
+  /* bottom edge light */
+  .edge { position: absolute; left: 0; bottom: 0; width: 1600px; height: 1px;
+    background: linear-gradient(to right, transparent, rgba(168,245,216,.18), transparent); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="unsharp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="0.7" result="blur"/>
+    <feComposite in="SourceGraphic" in2="blur" operator="arithmetic" k2="1.45" k3="-0.45"/>
+  </filter>
+</svg>
+<div class="stage">
+  <div class="grid"></div>
+  <div class="arc"></div>
+  <div class="arc two"></div>
+  <div class="streak"></div>
+  <div class="glow a"></div>
+  <div class="glow b"></div>
+  <div class="glow c"></div>
+
+  <div class="watermark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.55">
+      <path d="M12 2.5 4.5 6v5.5c0 4.8 3.2 8.3 7.5 9.9 4.3-1.6 7.5-5.1 7.5-9.9V6z"/>
+      <path d="m9 11.8 2.1 2.1 4-4.2"/>
+    </svg>
+  </div>
+
+  <div class="devices">
+    <div class="floor"></div>
+
+    <div class="chip"><i></i>موقع موثوق · الصفحة الرئيسية</div>
+
+    <div class="monitor">
+      <div class="bezel">
+        <div class="screen"><img src="assets/site-home.png" alt="موقع موثوق — الصفحة الرئيسية"></div>
+      </div>
+    </div>
+
+    <div class="admin-window">
+      <div class="admin-frame">
+        <div class="admin-bar">
+          <span><b></b>لوحة الجهات المختصة</span>
+          <div class="dots"><i></i><i></i><i></i></div>
+        </div>
+        <div class="admin-screen">
+          <img src="assets/authority-panel.png" alt="لوحة الجهات المختصة — واجهة إدارية">
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-glow"></div>
+    <div class="phone-glow core"></div>
+    <div class="phone">
+      <span class="btn vu"></span><span class="btn vd"></span><span class="btn pw"></span>
+      <div class="phone-body">
+        <div class="phone-screen">
+          <img src="assets/app-devices.png" alt="تطبيق موثوق — أجهزتي">
+        </div>
+        <div class="island"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="surface"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <div class="copy">
+    <div class="kicker">DEVICE&nbsp;OWNERSHIP&nbsp;REGISTRY</div>
+
+    <div class="lock">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2.5 4.5 6v5.5c0 4.8 3.2 8.3 7.5 9.9 4.3-1.6 7.5-5.1 7.5-9.9V6z"/>
+          <path d="m9 11.8 2.1 2.1 4-4.2"/>
+        </svg>
+      </div>
+      <div class="name">موثوق</div>
+      <div class="pipe"></div>
+      <div class="latin">MAWTHOQ</div>
+    </div>
+
+    <h1 class="headline">منصة ذكية<br>لتوثيق <em>ملكية الأجهزة</em></h1>
+
+    <p class="lede">سجل رقمي يربط كل جهاز بصاحبه،<br>ويمنع تداول الأجهزة المسروقة.</p>
+
+    <div class="rule"></div>
+
+    <div class="features">
+      <span>تسجيل الأجهزة</span><i></i>
+      <span>التحقق من IMEI</span><i></i>
+      <span>نقل الملكية</span>
+    </div>
+
+    <div class="tech"><b>FLUTTER</b><s></s><b>LARAVEL</b><s></s><b>MYSQL</b></div>
+  </div>
+
+  <div class="edge"></div>
+</div>
+</body>
+</html>

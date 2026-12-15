@@ -7,10 +7,14 @@ namespace App\Services;
 use App\Enums\IdentityStatus;
 use App\Enums\ShopVerificationStatus;
 use App\Enums\UserType;
+use App\Mail\WelcomeMail;
 use App\Models\AppNotification;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * Chapter 4: creates the unified account and, for shop accounts, the
@@ -30,7 +34,7 @@ final class RegistrationService
         ?UploadedFile $identityDocument = null,
         ?UploadedFile $commercialRegisterDocument = null
     ): User {
-        return DB::transaction(function () use ($data, $identityDocument, $commercialRegisterDocument): User {
+        $user = DB::transaction(function () use ($data, $identityDocument, $commercialRegisterDocument): User {
             $user = new User();
             $user->full_name = (string) $data['full_name'];
             $user->national_id_or_passport = $data['national_id_or_passport'] ?? null;
@@ -92,5 +96,19 @@ final class RegistrationService
 
             return $user->load('shop');
         });
+
+        try {
+            Mail::to($user->email)->send(new WelcomeMail($user));
+        } catch (Throwable $exception) {
+            // The account is already committed; a temporary mail outage must
+            // not turn a successful registration into a server error.
+            Log::error('Welcome email could not be sent.', [
+                'user_id' => $user->getKey(),
+                'email' => $user->email,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        return $user;
     }
 }

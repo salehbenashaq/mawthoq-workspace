@@ -18,8 +18,11 @@ pluginManagement {
 
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "7.3.0" apply false
-    id "org.jetbrains.kotlin.android" version "1.7.10" apply false
+    // compileSdk 35+ needs AGP 8.6 or newer: older aapt2 builds cannot read the
+    // resources.arsc of modern platform jars and fail with
+    // "RES_TABLE_TYPE_TYPE entry offsets overlap actual entry data".
+    id "com.android.application" version "8.9.1" apply false
+    id "org.jetbrains.kotlin.android" version "1.9.25" apply false
 }
 
 include ":app"

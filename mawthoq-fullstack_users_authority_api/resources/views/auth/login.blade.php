@@ -80,7 +80,8 @@
             </form>
 
             <p class="notice" style="margin:18px 0 0">
-                لا توجد خاصية استعادة كلمة المرور في هذه المرحلة. تواصل مع الإدارة عند فقدان الوصول.
+                <a href="{{ route('password.request') }}"><strong>نسيت كلمة المرور؟</strong></a>
+                — سنرسل رمز تحقق إلى بريدك الإلكتروني.
             </p>
 
             <p class="notice" style="margin:10px 0 0">

@@ -72,9 +72,17 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
+            const PageHeader(
+              eyebrow: 'إضافة إلى السجل',
+              title: 'سجّل جهازك\nمرة واحدة.',
+              subtitle:
+                  'يُربط الجهاز باسمك وسجل ملكية دائم؛ تحقق من الرقم قبل الحفظ.',
+            ),
+            const SizedBox(height: 22),
             const SectionTitle(
               'بيانات الجهاز',
-              subtitle: 'يُسجَّل الجهاز باسمك مباشرة إذا لم يكن مسجلاً مسبقاً في المنصة.',
+              subtitle:
+                  'يُسجَّل الجهاز باسمك مباشرة إذا لم يكن مسجلاً مسبقاً في المنصة.',
             ),
             const SizedBox(height: 14),
             AppCard(
@@ -94,8 +102,12 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                       final text = Imei.normalize(value ?? '');
 
                       if (text.isEmpty) return 'أدخل رقم IMEI';
-                      if (text.length != 15) return 'رقم IMEI يجب أن يكون 15 رقماً';
-                      if (!Imei.passesLuhn(text)) return 'رقم IMEI غير صحيح (فشل التحقق)';
+                      if (text.length != 15) {
+                        return 'رقم IMEI يجب أن يكون 15 رقماً';
+                      }
+                      if (!Imei.passesLuhn(text)) {
+                        return 'رقم IMEI غير صحيح (فشل التحقق)';
+                      }
 
                       return null;
                     },
@@ -109,7 +121,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                       prefixIcon: Icon(Icons.business_rounded),
                     ),
                     validator: (value) =>
-                        (value == null || value.trim().isEmpty) ? 'أدخل الشركة المصنعة' : null,
+                        (value == null || value.trim().isEmpty)
+                            ? 'أدخل الشركة المصنعة'
+                            : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -120,7 +134,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                       prefixIcon: Icon(Icons.memory_rounded),
                     ),
                     validator: (value) =>
-                        (value == null || value.trim().isEmpty) ? 'أدخل الطراز' : null,
+                        (value == null || value.trim().isEmpty)
+                            ? 'أدخل الطراز'
+                            : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -144,7 +160,8 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
             ),
             const SizedBox(height: 16),
             const InfoBanner(
-              text: 'لتجنب رفض الرقم: افتح تطبيق الاتصال واكتب *#06# لنسخ IMEI الصحيح للجهاز.',
+              text:
+                  'لتجنب رفض الرقم: افتح تطبيق الاتصال واكتب *#06# لنسخ IMEI الصحيح للجهاز.',
             ),
           ],
         ),

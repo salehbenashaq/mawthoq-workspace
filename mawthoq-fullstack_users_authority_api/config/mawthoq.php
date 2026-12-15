@@ -34,6 +34,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Bootstrap authority account (DatabaseSeeder)
+    |--------------------------------------------------------------------------
+    |
+    | The password has no default on purpose: seeding fails unless a strong
+    | value is supplied through the environment, so no shipped deployment can
+    | start with a well-known administrator password.
+    |
+    */
+
+    'authority' => [
+        'email' => env('MAWTHOQ_ADMIN_EMAIL', 'admin@mawthoq.local'),
+        'password' => env('MAWTHOQ_ADMIN_PASSWORD'),
+        'password_min_length' => 12,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication throttling (Chapter 16.1)
     |--------------------------------------------------------------------------
     */

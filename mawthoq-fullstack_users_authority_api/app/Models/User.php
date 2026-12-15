@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\IdentityStatus;
 use App\Enums\UserType;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -21,6 +23,7 @@ final class User extends Authenticatable
 {
     use HasApiTokens;
     use HasFactory;
+    use Notifiable;
 
     /**
      * @var array<int, string>
@@ -57,6 +60,7 @@ final class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'last_login_at' => 'datetime',
         'password' => 'hashed',
         'secondary_password' => 'hashed',
         'user_type' => UserType::class,
@@ -122,6 +126,14 @@ final class User extends Authenticatable
     public function notifications(): HasMany
     {
         return $this->hasMany(AppNotification::class);
+    }
+
+    /**
+     * Send the Arabic reset link instead of Laravel's default English email.
+     */
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new ResetPasswordNotification((string) $token));
     }
 
     public function isAuthorityAdmin(): bool

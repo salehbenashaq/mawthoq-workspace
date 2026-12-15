@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\UserType;
+use App\Mail\VerificationCodeMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -15,9 +17,10 @@ final class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_individual_can_register_and_receives_a_token(): void
+    public function test_individual_registration_returns_a_code_challenge_then_a_token(): void
     {
         Storage::fake('local');
+        Mail::fake();
 
         $response = $this->post('/api/register', [
             'full_name' => 'صالح أحمد',
@@ -32,19 +35,36 @@ final class AuthApiTest extends TestCase
         ], ['Accept' => 'application/json']);
 
         $response->assertCreated()
-            ->assertJsonPath('data.user.user_type', UserType::Individual->value)
-            ->assertJsonStructure(['data' => ['user' => ['id', 'full_name', 'email'], 'token']]);
+            ->assertJsonPath('data.email', 'saleh@example.com')
+            ->assertJsonStructure(['data' => ['challenge_id', 'expires_in']]);
 
+        $this->assertNull($response->json('data.token'));
         $this->assertDatabaseHas('users', [
             'email' => 'saleh@example.com',
             'user_type' => UserType::Individual->value,
         ]);
-        $this->assertNotEmpty($response->json('data.token'));
+
+        $code = '';
+        Mail::assertSent(VerificationCodeMail::class, function (VerificationCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return $mail->purpose === 'registration';
+        });
+
+        $this->postJson('/api/register/verify', [
+            'challenge_id' => $response->json('data.challenge_id'),
+            'code' => $code,
+            'device_name' => 'flutter-tests',
+        ])->assertOk()
+            ->assertJsonPath('data.user.email', 'saleh@example.com')
+            ->assertJsonPath('data.first_login', true)
+            ->assertJsonStructure(['data' => ['token']]);
     }
 
     public function test_shop_owner_registration_creates_a_pending_shop_profile(): void
     {
         Storage::fake('local');
+        Mail::fake();
 
         $response = $this->post('/api/register', [
             'full_name' => 'محمد التميمي',
@@ -65,9 +85,7 @@ final class AuthApiTest extends TestCase
             ],
         ], ['Accept' => 'application/json']);
 
-        $response->assertCreated()
-            ->assertJsonPath('data.user.user_type', UserType::ShopOwner->value)
-            ->assertJsonPath('data.user.shop.verification_status', 'pending');
+        $response->assertCreated()->assertJsonStructure(['data' => ['challenge_id']]);
 
         $this->assertDatabaseHas('shops', [
             'commercial_register_number' => 'CR-100200',
@@ -121,20 +139,60 @@ final class AuthApiTest extends TestCase
         ])->assertStatus(401);
     }
 
-    public function test_login_returns_a_token_for_valid_credentials(): void
+    public function test_existing_user_login_returns_a_token_directly(): void
     {
-        User::factory()->create([
+        $user = User::factory()->create([
             'email' => 'saleh@example.com',
             'password' => 'Secret1234',
         ]);
 
-        $this->postJson('/api/login', [
+        $response = $this->postJson('/api/login', [
             'email' => 'saleh@example.com',
             'password' => 'Secret1234',
             'device_name' => 'flutter-tests',
         ])->assertOk()
             ->assertJsonPath('data.user.email', 'saleh@example.com')
             ->assertJsonStructure(['data' => ['token']]);
+
+        $this->assertNotEmpty($response->json('data.token'));
+        $this->assertNotNull($user->fresh()->last_login_at);
+    }
+
+    public function test_unverified_user_login_returns_a_challenge_without_a_token(): void
+    {
+        Mail::fake();
+
+        $user = User::factory()->create([
+            'email' => 'new@example.com',
+            'password' => 'Secret1234',
+            'email_verified_at' => null,
+        ]);
+
+        $response = $this->postJson('/api/login', [
+            'email' => 'new@example.com',
+            'password' => 'Secret1234',
+        ])->assertStatus(202)
+            ->assertJsonPath('data.requires_verification', true)
+            ->assertJsonStructure(['data' => ['challenge_id', 'expires_in']]);
+
+        $this->assertNull($response->json('data.token'));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $code = '';
+        Mail::assertSent(VerificationCodeMail::class, function (VerificationCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return $mail->purpose === 'registration';
+        });
+
+        $this->postJson('/api/register/verify', [
+            'challenge_id' => $response->json('data.challenge_id'),
+            'code' => $code,
+            'device_name' => 'flutter-tests',
+        ])->assertOk()
+            ->assertJsonStructure(['data' => ['token']]);
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_logout_revokes_the_current_token(): void

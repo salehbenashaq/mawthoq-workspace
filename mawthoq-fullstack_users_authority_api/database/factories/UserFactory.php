@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\IdentityStatus;
 use App\Enums\UserType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -42,6 +43,7 @@ final class UserFactory extends Factory
         return $this->state(fn (): array => [
             'user_type' => UserType::AuthorityAdmin,
             'is_verified' => true,
+            'identity_status' => IdentityStatus::Verified,
         ]);
     }
 

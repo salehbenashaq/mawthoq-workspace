@@ -237,7 +237,7 @@
 
                 <article class="role-card" data-reveal>
                     <span class="role-watermark" aria-hidden="true">02</span>
-                    <span class="role-icon" style="background:var(--warn-soft);color:var(--warn)" aria-hidden="true">
+                    <span class="role-icon" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16l-1 11H5z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>
                     </span>
                     <h3>للمحلات</h3>
@@ -246,7 +246,7 @@
 
                 <article class="role-card" data-reveal>
                     <span class="role-watermark" aria-hidden="true">03</span>
-                    <span class="role-icon" style="background:var(--info-soft);color:var(--info)" aria-hidden="true">
+                    <span class="role-icon" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5 4.5 6v5.5c0 4.8 3.2 8.3 7.5 9.9 4.3-1.6 7.5-5.1 7.5-9.9V6z"/><path d="m9 11.8 2.1 2.1 4-4.2"/></svg>
                     </span>
                     <h3>للجهات المختصة</h3>

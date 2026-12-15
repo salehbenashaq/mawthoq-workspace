@@ -1,0 +1,1162 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Mawthoq API",
+    "version": "1.0.0",
+    "description": "واجهة منصة موثوق لسجل ملكية الأجهزة ونقلها. المصادقة عبر Laravel Sanctum باستخدام رمز Bearer. كل التواريخ بتنسيق ISO 8601. الصفحات تبدأ من 1، وحدود القوائم موضحة في كل مسار.",
+    "contact": {
+      "name": "Mawthoq API support"
+    }
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "الخادم الحالي بالنسبة لجذر الموقع"
+    }
+  ],
+  "tags": [
+    {"name": "Authentication", "description": "التسجيل والدخول واستعادة كلمة المرور"},
+    {"name": "Public", "description": "فحص IMEI دون حساب"},
+    {"name": "Devices", "description": "أجهزة المستخدم وسجل الملكية"},
+    {"name": "Transactions", "description": "البيع ونقل الملكية وفترة التعليق"},
+    {"name": "Theft reports", "description": "بلاغات السرقة"},
+    {"name": "Shop", "description": "ملف المحل ومخزونه"},
+    {"name": "Notifications", "description": "تنبيهات المستخدم"},
+    {"name": "Authority", "description": "نقاط الجهة المختصة؛ تتطلب حساب authority_admin"}
+  ],
+  "security": [
+    {"bearerAuth": []}
+  ],
+  "paths": {
+    "/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "إنشاء حساب فرد أو محل",
+        "description": "لا يُنشأ أي حساب بدون صورة وثيقة الهوية ورقمها. حساب المحل يتطلب كذلك بيانات السجل التجاري وصورته. تُرسل الرسالة الترحيبية بالبريد بعد نجاح التسجيل.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["full_name", "email", "password", "password_confirmation", "user_type", "identity_document_type", "national_id_or_passport", "id_document"],
+                "properties": {
+                  "full_name": {"type": "string", "maxLength": 150},
+                  "email": {"type": "string", "format": "email", "maxLength": 190},
+                  "password": {"type": "string", "format": "password", "minLength": 8},
+                  "password_confirmation": {"type": "string", "format": "password"},
+                  "phone_number": {"type": "string", "maxLength": 32, "nullable": true},
+                  "user_type": {"type": "string", "enum": ["individual", "shop_owner"]},
+                  "identity_document_type": {"type": "string", "enum": ["national_id", "iqama", "passport"]},
+                  "national_id_or_passport": {"type": "string", "maxLength": 32, "description": "10 أرقام للهوية أو الإقامة، أو 6–20 حرفاً/رقماً للجواز"},
+                  "id_document": {"type": "string", "format": "binary", "description": "JPG أو PNG أو WEBP أو PDF بحد 5MB"},
+                  "device_name": {"type": "string", "maxLength": 100, "description": "اسم جهاز العميل المرتبط بالتذكرة"},
+                  "shop[shop_name]": {"type": "string", "maxLength": 150, "description": "مطلوب لحساب المحل"},
+                  "shop[owner_name]": {"type": "string", "maxLength": 150, "description": "مطلوب لحساب المحل"},
+                  "shop[commercial_register_number]": {"type": "string", "maxLength": 64, "description": "مطلوب لحساب المحل"},
+                  "shop[phone]": {"type": "string", "maxLength": 32, "description": "مطلوب لحساب المحل"},
+                  "shop[email]": {"type": "string", "format": "email", "maxLength": 190, "description": "مطلوب لحساب المحل"},
+                  "shop[commercial_register_document]": {"type": "string", "format": "binary", "description": "مطلوب لحساب المحل؛ JPG أو PNG أو WEBP أو PDF بحد 5MB"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "تم إنشاء الحساب وإرسال رمز تحقق؛ أكمل عبر /register/verify",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"type": "object", "properties": {"challenge_id": {"type": "integer"}, "email": {"type": "string", "format": "email"}, "expires_in": {"type": "integer", "example": 600}}}}}}}
+          },
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"},
+          "503": {"$ref": "#/components/responses/MailUnavailable"}
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "تسجيل دخول مباشر للحساب المسجل",
+        "description": "الحساب المسجل يدخل مباشرة بكلمة المرور دون رمز بريد. الحساب الجديد غير المؤكد يعيد 202 مع تحدي تحقق ولا يعيد توكن.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": {"type": "string", "format": "email"},
+                  "password": {"type": "string", "format": "password"},
+                  "device_name": {"type": "string", "maxLength": 100}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "بيانات الحساب ورمز Sanctum",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuthPayload"}}}
+          },
+          "202": {"description": "الحساب جديد وغير مؤكد: أُرسل رمز تحقق ولا يُصدر توكن"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/register/verify": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "تأكيد رمز الحساب الجديد وإصدار رمز API",
+        "description": "يُستخدم بعد التسجيل فقط. بعد نجاح الرمز يُنشأ رمز Sanctum وتظهر رسالة الترحيب.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["challenge_id", "code"],
+                "properties": {
+                  "challenge_id": {"type": "integer"},
+                  "code": {"type": "string", "pattern": "^[0-9]{6}$", "example": "123456"},
+                  "device_name": {"type": "string", "maxLength": 100}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "تم التحقق وإصدار رمز Sanctum",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"type": "object", "properties": {"user": {"$ref": "#/components/schemas/User"}, "token": {"type": "string"}, "first_login": {"type": "boolean"}}}}}}}
+          },
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/register/resend": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "إعادة إرسال رمز تأكيد الحساب الجديد",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"type": "object", "required": ["challenge_id"], "properties": {"challenge_id": {"type": "integer"}}}}}
+        },
+        "responses": {
+          "200": {"description": "تم إرسال رمز جديد", "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"type": "object", "properties": {"challenge_id": {"type": "integer"}, "email": {"type": "string", "format": "email"}, "expires_in": {"type": "integer"}}}}}}}},
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "حذف رمز الدخول الحالي",
+        "responses": {
+          "200": {"$ref": "#/components/responses/Message"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "بيانات الحساب الحالي",
+        "responses": {
+          "200": {
+            "description": "بيانات المستخدم وملف المحل إن وُجد",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/User"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/forgot-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "طلب رمز استعادة كلمة المرور",
+        "description": "الاستجابة موحّدة للبريد الموجود وغير الموجود لمنع كشف الحسابات. يصل رمز مكوّن من 6 أرقام صالح 10 دقائق.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object", "required": ["email"], "properties": {"email": {"type": "string", "format": "email"}}}
+            }
+          }
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/Message"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/reset-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "تعيين كلمة مرور جديدة باستخدام رمز البريد",
+        "description": "يُستهلك الرمز مرة واحدة. بعد النجاح تُحذف كل رموز Sanctum الخاصة بالحساب.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "code", "password", "password_confirmation"],
+                "properties": {
+                  "email": {"type": "string", "format": "email"},
+                  "code": {"type": "string", "pattern": "^[0-9]{6}$", "example": "123456"},
+                  "email": {"type": "string", "format": "email"},
+                  "password": {"type": "string", "format": "password", "minLength": 8},
+                  "password_confirmation": {"type": "string", "format": "password"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/Message"},
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/check-imei": {
+      "post": {
+        "tags": ["Public"],
+        "summary": "فحص عام لرقم IMEI",
+        "description": "لا يحتاج حساباً. لا يعرض أرقام الهوية أو الهاتف أو الاسم الكامل.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object", "required": ["imei"], "properties": {"imei": {"type": "string", "example": "356938035643809"}}}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "نتيجة الفحص",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"data": {"$ref": "#/components/schemas/ImeiResult"}}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/devices": {
+      "get": {
+        "tags": ["Devices"],
+        "summary": "أجهزة المستخدم الحالي",
+        "description": "مرقمة، 20 جهازاً في الصفحة.",
+        "parameters": [{"$ref": "#/components/parameters/Page"}],
+        "responses": {
+          "200": {
+            "description": "قائمة مرقمة",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedDevices"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "post": {
+        "tags": ["Devices"],
+        "summary": "تسجيل جهاز جديد باسم المستخدم",
+        "description": "أول تسجيل لرقم IMEI غير مسجل يجعله ملكاً للمستخدم. لا يُسمح بتكرار IMEI أو بجهاز عليه بلاغ سرقة نشط.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["imei", "brand", "model"],
+                "properties": {
+                  "imei": {"type": "string", "example": "356938035643809"},
+                  "brand": {"type": "string", "maxLength": 100},
+                  "model": {"type": "string", "maxLength": 100},
+                  "color": {"type": "string", "maxLength": 50, "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "تم تسجيل الجهاز",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Device"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/devices/{device}": {
+      "get": {
+        "tags": ["Devices"],
+        "summary": "عرض جهاز يملكه المستخدم",
+        "parameters": [{"$ref": "#/components/parameters/DeviceId"}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/DeviceResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "404": {"$ref": "#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/devices/{device}/history": {
+      "get": {
+        "tags": ["Devices"],
+        "summary": "سجل ملكية الجهاز",
+        "description": "رقم هوية المالك السابق يظهر للجهة المختصة أو لصاحب السجل نفسه فقط.",
+        "parameters": [{"$ref": "#/components/parameters/DeviceId"}],
+        "responses": {
+          "200": {
+            "description": "سجل الملكية",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/OwnershipEntry"}}}
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "tags": ["Transactions"],
+        "summary": "معاملات المستخدم",
+        "description": "مرقمة، 20 معاملة في الصفحة. role=sales هو الافتراضي.",
+        "parameters": [
+          {"name": "role", "in": "query", "schema": {"type": "string", "enum": ["sales", "purchases", "all"], "default": "sales"}},
+          {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending", "completed", "cancelled", "disputed"]}},
+          {"$ref": "#/components/parameters/Page"}
+        ],
+        "responses": {
+          "200": {
+            "description": "قائمة مرقمة",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedTransactions"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "post": {
+        "tags": ["Transactions"],
+        "summary": "بدء بيع جهاز",
+        "description": "يبدأ المالك بيعاً ويُحجز الجهاز خلال فترة تعليق 24–72 ساعة.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["device_id", "buyer_full_name", "buyer_national_id_or_passport"],
+                "properties": {
+                  "device_id": {"type": "integer"},
+                  "buyer_full_name": {"type": "string", "maxLength": 150},
+                  "buyer_national_id_or_passport": {"type": "string", "maxLength": 32},
+                  "buyer_phone": {"type": "string", "maxLength": 32, "nullable": true},
+                  "sale_price": {"type": "number", "minimum": 0, "nullable": true},
+                  "holding_hours": {"type": "integer", "minimum": 24, "maximum": 72, "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "تم بدء البيع",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Transaction"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/transactions/{transaction}": {
+      "get": {
+        "tags": ["Transactions"],
+        "summary": "عرض معاملة",
+        "parameters": [{"$ref": "#/components/parameters/TransactionId"}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/TransactionResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "404": {"$ref": "#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/transactions/{transaction}/cancel": {
+      "post": {
+        "tags": ["Transactions"],
+        "summary": "إلغاء بيع معلق",
+        "parameters": [{"$ref": "#/components/parameters/TransactionId"}],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object", "properties": {"reason": {"type": "string", "maxLength": 500, "nullable": true}}}
+            }
+          }
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/TransactionResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/theft-reports": {
+      "get": {
+        "tags": ["Theft reports"],
+        "summary": "بلاغات المستخدم",
+        "parameters": [{"$ref": "#/components/parameters/Page"}],
+        "responses": {
+          "200": {
+            "description": "قائمة مرقمة",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedTheftReports"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "post": {
+        "tags": ["Theft reports"],
+        "summary": "تسجيل بلاغ سرقة",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["device_id", "incident_details"],
+                "properties": {
+                  "device_id": {"type": "integer"},
+                  "incident_details": {"type": "string", "minLength": 10, "maxLength": 2000},
+                  "police_report_number": {"type": "string", "maxLength": 64, "nullable": true},
+                  "evidence": {"type": "string", "format": "binary", "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "تم تسجيل البلاغ",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/TheftReport"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/theft-reports/{theftReport}": {
+      "get": {
+        "tags": ["Theft reports"],
+        "summary": "عرض بلاغ",
+        "parameters": [{"name": "theftReport", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {
+          "200": {
+            "description": "البلاغ",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/TheftReport"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "404": {"$ref": "#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/shops/profile": {
+      "get": {
+        "tags": ["Shop"],
+        "summary": "ملف المحل للحساب الحالي",
+        "responses": {
+          "200": {
+            "description": "ملف المحل",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Shop"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {"$ref": "#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/shops/devices": {
+      "get": {
+        "tags": ["Shop"],
+        "summary": "مخزون أجهزة المحل",
+        "parameters": [{"$ref": "#/components/parameters/Page"}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/PaginatedDevicesResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "تنبيهات المستخدم",
+        "parameters": [{"$ref": "#/components/parameters/Page"}],
+        "responses": {
+          "200": {
+            "description": "تنبيهات مرقمة مع عدد غير المقروء",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NotificationPage"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/notifications/read-all": {
+      "post": {
+        "tags": ["Notifications"],
+        "summary": "تعليم كل التنبيهات كمقروءة",
+        "responses": {
+          "200": {"$ref": "#/components/responses/Message"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/notifications/{notification}/read": {
+      "patch": {
+        "tags": ["Notifications"],
+        "summary": "تعليم تنبيه واحد كمقروء",
+        "parameters": [{"name": "notification", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {
+          "200": {
+            "description": "وقت القراءة",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"type": "object", "properties": {"id": {"type": "integer"}, "read_at": {"type": "string", "format": "date-time", "nullable": true}}}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "404": {"$ref": "#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "tags": ["Authority"],
+        "summary": "إحصائيات لوحة الجهة المختصة",
+        "responses": {
+          "200": {
+            "description": "عدادات المنصة",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/DashboardStats"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/admin/transactions": {
+      "get": {
+        "tags": ["Authority"],
+        "summary": "كل المعاملات للجهة المختصة",
+        "parameters": [
+          {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending", "completed", "cancelled", "disputed"]}},
+          {"$ref": "#/components/parameters/Page"}
+        ],
+        "responses": {
+          "200": {"$ref": "#/components/responses/PaginatedTransactionsResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/admin/transactions/{transaction}/dispute": {
+      "post": {
+        "tags": ["Authority"],
+        "summary": "فتح نزاع على معاملة معلقة",
+        "parameters": [{"$ref": "#/components/parameters/TransactionId"}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/TransactionResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/admin/transactions/{transaction}/resolve-dispute": {
+      "post": {
+        "tags": ["Authority"],
+        "summary": "حسم نزاع",
+        "parameters": [{"$ref": "#/components/parameters/TransactionId"}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["outcome"],
+                "properties": {
+                  "outcome": {"type": "string", "enum": ["completed", "cancelled"]},
+                  "notes": {"type": "string", "maxLength": 1000, "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/TransactionResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/admin/theft-reports": {
+      "get": {
+        "tags": ["Authority"],
+        "summary": "كل بلاغات السرقة",
+        "parameters": [
+          {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["active", "resolved", "rejected"]}},
+          {"$ref": "#/components/parameters/Page"}
+        ],
+        "responses": {
+          "200": {"$ref": "#/components/responses/PaginatedTheftReportsResponse"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/admin/theft-reports/{theftReport}/resolve": {
+      "patch": {
+        "tags": ["Authority"],
+        "summary": "تأكيد أو رفض بلاغ سرقة",
+        "parameters": [{"name": "theftReport", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["decision"],
+                "properties": {
+                  "decision": {"type": "string", "enum": ["resolved", "rejected"]},
+                  "notes": {"type": "string", "maxLength": 1000, "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "البلاغ بعد القرار",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/TheftReport"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "tags": ["Authority"],
+        "summary": "قائمة الحسابات",
+        "parameters": [
+          {"name": "user_type", "in": "query", "schema": {"type": "string", "enum": ["individual", "shop_owner", "authority_admin"]}},
+          {"name": "verified", "in": "query", "schema": {"type": "boolean"}},
+          {"name": "q", "in": "query", "schema": {"type": "string"}, "description": "بحث بالاسم أو البريد أو رقم الهوية"},
+          {"$ref": "#/components/parameters/Page"}
+        ],
+        "responses": {
+          "200": {
+            "description": "حسابات مرقمة",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedAdminUsers"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/admin/users/{user}/verify": {
+      "patch": {
+        "tags": ["Authority"],
+        "summary": "اعتماد أو رفض هوية حساب",
+        "description": "لا يوثّق الحساب إلا باعتماد هويته: يجب أن تكون هناك وثيقة مرفقة وأن يؤكد المراجع مطابقة الرقم المدخل لها.",
+        "parameters": [{"name": "user", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["decision"],
+                "properties": {
+                  "decision": {"type": "string", "enum": ["approved", "rejected"]},
+                  "number_matches": {"type": "boolean", "default": false, "description": "إلزامي فعلياً للاعتماد: يرفض الطلب إن لم يكن true"},
+                  "notes": {"type": "string", "maxLength": 1000, "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "الحساب بعد قرار الهوية",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/AdminUser"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/admin/shops": {
+      "get": {
+        "tags": ["Authority"],
+        "summary": "قائمة ملفات المحلات",
+        "parameters": [
+          {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending", "approved", "rejected"]}},
+          {"$ref": "#/components/parameters/Page"}
+        ],
+        "responses": {
+          "200": {
+            "description": "ملفات المحلات مرقمة",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedShops"}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/admin/shops/{shop}/review": {
+      "patch": {
+        "tags": ["Authority"],
+        "summary": "اعتماد أو رفض ملف محل",
+        "parameters": [{"name": "shop", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["decision"],
+                "properties": {
+                  "decision": {"type": "string", "enum": ["approved", "rejected"]},
+                  "notes": {"type": "string", "maxLength": 500, "nullable": true}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ملف المحل بعد القرار",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Shop"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    },
+    "/admin/devices/{imei}/history": {
+      "get": {
+        "tags": ["Authority"],
+        "summary": "سجل جهاز كامل بالـIMEI",
+        "description": "يتضمن بيانات المالك الحالي ورقم هويته، وسجل الملكية، والبلاغ النشط، والمعاملات.",
+        "parameters": [
+          {"name": "imei", "in": "path", "required": true, "schema": {"type": "string", "example": "356938035643809"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "سجل الجهاز الكامل",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/DeviceHistory"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/ValidationError"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum personal access token"
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {"type": "integer", "minimum": 1, "default": 1}
+      },
+      "DeviceId": {
+        "name": "device",
+        "in": "path",
+        "required": true,
+        "schema": {"type": "integer"}
+      },
+      "TransactionId": {
+        "name": "transaction",
+        "in": "path",
+        "required": true,
+        "schema": {"type": "integer"}
+      }
+    },
+    "responses": {
+      "Message": {
+        "description": "رسالة JSON",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}
+      },
+      "Unauthorized": {
+        "description": "رمز مفقود أو غير صالح",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}
+      },
+      "Forbidden": {
+        "description": "الحساب لا يملك الصلاحية",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}
+      },
+      "NotFound": {
+        "description": "المورد غير موجود",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}
+      },
+      "ValidationError": {
+        "description": "فشل التحقق أو قاعدة عمل",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ValidationError"}}}
+      },
+      "TooManyRequests": {
+        "description": "تجاوز حد المحاولات",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}
+      },
+      "MailUnavailable": {
+        "description": "تعذر إرسال البريد مؤقتاً",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}
+      },
+      "DeviceResponse": {
+        "description": "جهاز",
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Device"}}}}}
+      },
+      "TransactionResponse": {
+        "description": "معاملة",
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/Transaction"}}}}}
+      },
+      "PaginatedDevicesResponse": {
+        "description": "أجهزة مرقمة",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedDevices"}}}
+      },
+      "PaginatedTransactionsResponse": {
+        "description": "معاملات مرقمة",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedTransactions"}}}
+      },
+      "PaginatedTheftReportsResponse": {
+        "description": "بلاغات مرقمة",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaginatedTheftReports"}}}
+      }
+    },
+    "schemas": {
+      "Message": {"type": "object", "properties": {"message": {"type": "string"}}},
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "message": {"type": "string"},
+          "errors": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+        }
+      },
+      "AuthPayload": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "user": {"$ref": "#/components/schemas/User"},
+              "token": {"type": "string"}
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "full_name": {"type": "string"},
+          "email": {"type": "string", "format": "email"},
+          "phone_number": {"type": "string", "nullable": true},
+          "user_type": {"type": "string", "enum": ["individual", "shop_owner", "authority_admin"]},
+          "is_verified": {"type": "boolean"},
+          "identity_status": {"type": "string", "enum": ["unsubmitted", "pending", "verified", "rejected"]},
+          "identity_document_type": {"type": "string", "nullable": true},
+          "national_id_masked": {"type": "string", "nullable": true},
+          "shop": {"$ref": "#/components/schemas/Shop"},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "AdminUser": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "full_name": {"type": "string"},
+          "national_id_or_passport": {"type": "string", "nullable": true},
+          "email": {"type": "string", "format": "email"},
+          "phone_number": {"type": "string", "nullable": true},
+          "user_type": {"type": "string", "enum": ["individual", "shop_owner", "authority_admin"]},
+          "is_verified": {"type": "boolean"},
+          "shop": {"$ref": "#/components/schemas/Shop"},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "shop_name": {"type": "string"},
+          "owner_name": {"type": "string"},
+          "commercial_register_number": {"type": "string"},
+          "phone": {"type": "string"},
+          "email": {"type": "string", "format": "email"},
+          "verification_status": {"type": "string", "enum": ["pending", "approved", "rejected"]},
+          "reviewed_at": {"type": "string", "format": "date-time", "nullable": true},
+          "review_notes": {"type": "string", "nullable": true}
+        }
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "brand": {"type": "string"},
+          "model": {"type": "string"},
+          "color": {"type": "string", "nullable": true},
+          "status": {"type": "string", "enum": ["clean", "stolen", "pending_transfer"]},
+          "imeis": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {"type": "string", "enum": ["imei1", "imei2"]},
+                "value": {"type": "string"}
+              }
+            }
+          },
+          "registered_at": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "status": {"type": "string", "enum": ["pending", "completed", "cancelled", "disputed"]},
+          "device": {"$ref": "#/components/schemas/Device"},
+          "buyer_full_name": {"type": "string"},
+          "buyer_phone": {"type": "string", "nullable": true},
+          "buyer_national_id_or_passport": {"type": "string", "description": "يظهر للبائع والجهة المختصة فقط"},
+          "sale_price": {"type": "number", "nullable": true},
+          "holding_hours": {"type": "integer"},
+          "holding_expires_at": {"type": "string", "format": "date-time", "nullable": true},
+          "completed_at": {"type": "string", "format": "date-time", "nullable": true},
+          "cancelled_at": {"type": "string", "format": "date-time", "nullable": true},
+          "cancellation_reason": {"type": "string", "nullable": true},
+          "disputed_at": {"type": "string", "format": "date-time", "nullable": true},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "TheftReport": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "status": {"type": "string", "enum": ["active", "resolved", "rejected"]},
+          "device": {"$ref": "#/components/schemas/Device"},
+          "incident_details": {"type": "string"},
+          "police_report_number": {"type": "string", "nullable": true},
+          "has_evidence": {"type": "boolean"},
+          "resolved_at": {"type": "string", "format": "date-time", "nullable": true},
+          "resolution_notes": {"type": "string", "nullable": true},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "OwnershipEntry": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "owner_full_name": {"type": "string"},
+          "owner_national_id_or_passport": {"type": "string", "description": "يظهر للجهة المختصة أو لصاحب السجل فقط"},
+          "transaction_id": {"type": "integer", "nullable": true},
+          "started_at": {"type": "string", "format": "date-time"},
+          "ended_at": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "title": {"type": "string"},
+          "body": {"type": "string"},
+          "type": {"type": "string"},
+          "read_at": {"type": "string", "format": "date-time", "nullable": true},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ImeiResult": {
+        "type": "object",
+        "properties": {
+          "imei": {"type": "string"},
+          "status": {"type": "string", "enum": ["unregistered", "clean", "stolen", "pending_transfer"]},
+          "message": {"type": "string"},
+          "device": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "brand": {"type": "string"},
+              "model": {"type": "string"},
+              "registered_at": {"type": "string", "format": "date-time", "nullable": true}
+            }
+          },
+          "owner_name": {"type": "string", "nullable": true}
+        }
+      },
+      "PaginationLinks": {
+        "type": "object",
+        "properties": {
+          "first": {"type": "string", "nullable": true},
+          "last": {"type": "string", "nullable": true},
+          "prev": {"type": "string", "nullable": true},
+          "next": {"type": "string", "nullable": true}
+        }
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "properties": {
+          "current_page": {"type": "integer"},
+          "from": {"type": "integer", "nullable": true},
+          "last_page": {"type": "integer"},
+          "path": {"type": "string"},
+          "per_page": {"type": "integer"},
+          "to": {"type": "integer", "nullable": true},
+          "total": {"type": "integer"}
+        }
+      },
+      "PaginatedDevices": {
+        "type": "object",
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Device"}},
+          "links": {"$ref": "#/components/schemas/PaginationLinks"},
+          "meta": {"$ref": "#/components/schemas/PaginationMeta"}
+        }
+      },
+      "PaginatedTransactions": {
+        "type": "object",
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Transaction"}},
+          "links": {"$ref": "#/components/schemas/PaginationLinks"},
+          "meta": {"$ref": "#/components/schemas/PaginationMeta"}
+        }
+      },
+      "PaginatedTheftReports": {
+        "type": "object",
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/TheftReport"}},
+          "links": {"$ref": "#/components/schemas/PaginationLinks"},
+          "meta": {"$ref": "#/components/schemas/PaginationMeta"}
+        }
+      },
+      "PaginatedAdminUsers": {
+        "type": "object",
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/AdminUser"}},
+          "links": {"$ref": "#/components/schemas/PaginationLinks"},
+          "meta": {"$ref": "#/components/schemas/PaginationMeta"}
+        }
+      },
+      "PaginatedShops": {
+        "type": "object",
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Shop"}},
+          "links": {"$ref": "#/components/schemas/PaginationLinks"},
+          "meta": {"$ref": "#/components/schemas/PaginationMeta"}
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "data": {"type": "array", "items": {"$ref": "#/components/schemas/Notification"}},
+          "meta": {
+            "type": "object",
+            "properties": {
+              "current_page": {"type": "integer"},
+              "last_page": {"type": "integer"},
+              "total": {"type": "integer"},
+              "unread": {"type": "integer"}
+            }
+          }
+        }
+      },
+      "DashboardStats": {
+        "type": "object",
+        "properties": {
+          "users": {"type": "integer"},
+          "shops": {"type": "integer"},
+          "pending_shops": {"type": "integer"},
+          "devices": {"type": "integer"},
+          "clean_devices": {"type": "integer"},
+          "stolen_devices": {"type": "integer"},
+          "pending_transactions": {"type": "integer"},
+          "completed_transactions": {"type": "integer"},
+          "disputed_transactions": {"type": "integer"},
+          "active_theft_reports": {"type": "integer"},
+          "holding_hours": {"type": "integer"}
+        }
+      },
+      "DeviceHistory": {
+        "type": "object",
+        "properties": {
+          "device": {"$ref": "#/components/schemas/Device"},
+          "current_owner": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {"type": "integer"},
+              "full_name": {"type": "string"},
+              "national_id_or_passport": {"type": "string", "nullable": true},
+              "phone_number": {"type": "string", "nullable": true}
+            }
+          },
+          "history": {"type": "array", "items": {"$ref": "#/components/schemas/OwnershipEntry"}},
+          "active_theft_report": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {"type": "integer"},
+              "police_report_number": {"type": "string", "nullable": true},
+              "created_at": {"type": "string", "format": "date-time", "nullable": true}
+            }
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer"},
+                "status": {"type": "string", "enum": ["pending", "completed", "cancelled", "disputed"]},
+                "buyer_full_name": {"type": "string"},
+                "holding_expires_at": {"type": "string", "format": "date-time", "nullable": true},
+                "completed_at": {"type": "string", "format": "date-time", "nullable": true}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -84,6 +84,14 @@ final class AuthorityController extends Controller
         return view('authority', [
             'stats' => [
                 'users' => User::query()->count(),
+                // Verification is granted only by an approved identity review,
+                // so the count follows the identity decision itself.
+                'users_verified' => User::query()
+                    ->where('identity_status', IdentityStatus::Verified->value)
+                    ->count(),
+                'users_identity_pending' => User::query()
+                    ->where('identity_status', IdentityStatus::Pending->value)
+                    ->count(),
                 'devices' => Device::query()->count(),
                 'stolen' => Device::query()->where('status', DeviceStatus::Stolen->value)->count(),
                 'pending' => Transaction::query()->where('status', TransactionStatus::Pending->value)->count(),
@@ -98,6 +106,14 @@ final class AuthorityController extends Controller
                 ->whereNotNull('id_document_path')
                 ->latest('identity_submitted_at')
                 ->limit(10)
+                ->get(),
+            // Chapter 4.1: the reviewer must be able to see what was already
+            // decided, by whom, and the reason written for the account holder.
+            'identityDecisions' => User::query()
+                ->with('identityReviewer')
+                ->whereNotNull('identity_reviewed_at')
+                ->latest('identity_reviewed_at')
+                ->limit(6)
                 ->get(),
             'shops' => Shop::query()
                 ->with('user')
@@ -212,15 +228,6 @@ final class AuthorityController extends Controller
         return back()->with('status', 'تمت معالجة النزاع.');
     }
 
-    public function verifyUser(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
-    {
-        $user->update(['is_verified' => true]);
-
-        $auditLogger->log($request->user(), 'user.verified', $user, [], ['is_verified' => true]);
-
-        return back()->with('status', 'تم توثيق الحساب.');
-    }
-
     /**
      * Chapter 4.1: the reviewer compares the typed number with the uploaded
      * document. Approval is impossible without explicitly confirming the
@@ -234,7 +241,9 @@ final class AuthorityController extends Controller
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approved', 'rejected'])],
             'number_matches' => ['nullable', 'boolean'],
-            'notes' => ['nullable', 'string', 'max:300'],
+            'notes' => ['required_if:decision,rejected', 'nullable', 'string', 'max:300'],
+        ], [
+            'notes.required_if' => 'اكتب سبب الرفض ليصل إلى صاحب الحساب في مكان التوثيق.',
         ]);
 
         try {

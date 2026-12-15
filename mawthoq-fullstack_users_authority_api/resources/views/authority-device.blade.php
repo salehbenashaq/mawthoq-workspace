@@ -6,6 +6,7 @@
 <div class="container narrow dashboard-wrap">
     <a class="back-link" href="{{ route('authority') }}">العودة إلى لوحة الجهات</a>
 
+    <div class="record-banner">
     <div class="page-head">
         <div>
             <span class="eyebrow">إدارة المنصة</span>
@@ -13,6 +14,7 @@
             <p class="muted">ابحث برقم IMEI لعرض المالك الحالي، سجل الملكية الكامل، والمعاملات والبلاغات المرتبطة بالجهاز.</p>
         </div>
         <span class="badge approved plain">بيانات محمية</span>
+    </div>
     </div>
 
     <div class="card" style="margin-top:18px">

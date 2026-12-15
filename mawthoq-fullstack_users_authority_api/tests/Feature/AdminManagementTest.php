@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\IdentityStatus;
 use App\Enums\ShopVerificationStatus;
 use App\Enums\TransactionStatus;
 use App\Models\Shop;
@@ -53,9 +54,14 @@ final class AdminManagementTest extends TestCase
         $this->assertSame('clean', $device->fresh()->status->value);
     }
 
-    public function test_authority_verifies_a_user_account(): void
+    public function test_authority_verifies_a_user_account_only_through_identity_approval(): void
     {
-        $user = User::factory()->create(['is_verified' => false]);
+        $user = User::factory()->create([
+            'is_verified' => false,
+            'national_id_or_passport' => '1077777777',
+            'id_document_path' => 'identity-documents/review.jpg',
+            'identity_status' => IdentityStatus::Pending,
+        ]);
 
         Sanctum::actingAs(User::factory()->authorityAdmin()->create());
 
@@ -64,11 +70,84 @@ final class AdminManagementTest extends TestCase
             ->assertJsonPath('data.0.email', $user->email)
             ->assertJsonPath('data.0.is_verified', false);
 
-        $this->patchJson("/api/admin/users/{$user->id}/verify")
+        // A bare flag is no longer accepted: the identity decision is required.
+        $this->patchJson("/api/admin/users/{$user->id}/verify", ['is_verified' => true])
+            ->assertStatus(422);
+
+        // Approving without confirming the number against the document fails too.
+        $this->patchJson("/api/admin/users/{$user->id}/verify", [
+            'decision' => 'approved',
+        ])->assertStatus(422);
+
+        $this->assertFalse($user->fresh()->is_verified);
+        $this->assertSame(IdentityStatus::Pending, $user->fresh()->identity_status);
+
+        $this->patchJson("/api/admin/users/{$user->id}/verify", [
+            'decision' => 'approved',
+            'number_matches' => true,
+            'notes' => 'الرقم مطابق لصورة الهوية.',
+        ])
             ->assertOk()
             ->assertJsonPath('data.is_verified', true);
 
-        $this->assertTrue($user->fresh()->is_verified);
+        $fresh = $user->fresh();
+        $this->assertTrue($fresh->is_verified);
+        $this->assertSame(IdentityStatus::Verified, $fresh->identity_status);
+        $this->assertNotNull($fresh->identity_reviewed_at);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'identity.verified']);
+    }
+
+    public function test_authority_cannot_approve_an_identity_without_a_document(): void
+    {
+        $user = User::factory()->create([
+            'is_verified' => false,
+            'identity_status' => IdentityStatus::Unsubmitted,
+        ]);
+
+        Sanctum::actingAs(User::factory()->authorityAdmin()->create());
+
+        $this->patchJson("/api/admin/users/{$user->id}/verify", [
+            'decision' => 'approved',
+            'number_matches' => true,
+        ])->assertStatus(422);
+
+        $this->assertFalse($user->fresh()->is_verified);
+    }
+
+    public function test_the_verified_filter_follows_the_identity_decision_not_the_legacy_flag(): void
+    {
+        // A row flipped by the removed manual endpoint: the flag says verified
+        // while the identity was never approved.
+        $stale = User::factory()->create([
+            'email' => 'stale-flag@mawthoq.test',
+            'is_verified' => true,
+            'identity_status' => IdentityStatus::Pending,
+        ]);
+
+        // The opposite drift: the identity was approved but the flag was not written.
+        $approved = User::factory()->create([
+            'email' => 'approved-identity@mawthoq.test',
+            'is_verified' => false,
+            'identity_status' => IdentityStatus::Verified,
+        ]);
+
+        Sanctum::actingAs(User::factory()->authorityAdmin()->create());
+
+        $verified = collect($this->getJson('/api/admin/users?verified=1')->assertOk()->json('data'))
+            ->pluck('email')
+            ->all();
+        $this->assertContains($approved->email, $verified);
+        $this->assertNotContains($stale->email, $verified);
+
+        $unverified = collect($this->getJson('/api/admin/users?verified=0')->assertOk()->json('data'))
+            ->pluck('email')
+            ->all();
+        $this->assertContains($stale->email, $unverified);
+        $this->assertNotContains($approved->email, $unverified);
+
+        $this->getJson('/api/admin/users?q='.urlencode($stale->email))
+            ->assertOk()
+            ->assertJsonPath('data.0.is_verified', false);
     }
 
     public function test_authority_approves_a_pending_shop(): void

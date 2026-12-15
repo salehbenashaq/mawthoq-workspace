@@ -1,0 +1,320 @@
+﻿
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true                                                                                            0.02s  
+
+   PASS  Tests\Unit\ImeiTest
+  ✓ accepts a checksum correct 15 digit imei                                                                     0.03s  
+  ✓ rejects a number shorter than 15 digits
+  ✓ rejects a number longer than 15 digits
+  ✓ rejects non numeric characters
+  ✓ rejects a wrong check digit
+  ✓ normalises spaces and dashes before validating
+  ✓ luhn implementation matches a known device
+
+   PASS  Tests\Feature\AdminManagementTest
+  ✓ authority lists transactions and opens a dispute                                                             5.68s  
+  ✓ authority verifies a user account                                                                            0.10s  
+  ✓ authority approves a pending shop                                                                            0.09s  
+  ✓ authority reads full device history by imei                                                                  0.12s  
+  ✓ shop endpoints expose only the owners profile                                                                0.06s  
+
+   PASS  Tests\Feature\ApiPasswordResetTest
+  ✓ reset link is sent to a known mobile account                                                                 0.15s  
+  ✓ unknown email gets the same response without disclosing accounts                                             0.06s  
+  ✓ valid token changes password and revokes existing api tokens                                                 0.11s  
+  ✓ invalid token is rejected                                                                                    0.07s  
+
+   FAIL  Tests\Feature\AuthApiTest
+  ✓ individual can register and receives a token                                                                 0.16s  
+  ⨯ shop owner registration creates a pending shop profile                                                       0.16s  
+  ✓ registration without an identity document is rejected                                                        0.08s  
+  ✓ shop registration without commercial details is rejected                                                     0.06s  
+  ✓ authority accounts cannot self register                                                                      0.05s  
+  ✓ login rejects a wrong password                                                                               0.06s  
+  ✓ login returns a token for valid credentials                                                                  0.07s  
+  ✓ logout revokes the current token                                                                             0.06s  
+  ✓ profile requires authentication                                                                              0.03s  
+
+   PASS  Tests\Feature\AuthorizationTest
+  ✓ authority admin can open the authority dashboard                                                             0.06s  
+  ✓ an individual account cannot reach the authority area                                                        0.04s  
+  ✓ a shop account cannot reach the authority area                                                               0.03s  
+  ✓ guests cannot reach the authority area                                                                       0.03s  
+
+   PASS  Tests\Feature\DeviceRegistrationTest
+  ✓ authenticated user registers an unregistered device                                                          0.06s  
+  ✓ the same imei cannot be registered twice                                                                     0.07s  
+  ✓ an imei with a bad check digit is rejected                                                                   0.04s  
+  ✓ guests cannot register devices                                                                               0.03s  
+  ✓ a user cannot view another users device                                                                      0.07s  
+  ✓ the owner can read the device history                                                                        0.06s  
+
+   PASS  Tests\Feature\ExampleTest
+  ✓ the application returns a successful response                                                                0.07s  
+
+   FAIL  Tests\Feature\IdentityVerificationTest
+  ✓ the registration page is public                                                                              0.04s  
+  ✓ a new account cannot be created without an identity document                                                 0.06s  
+  ✓ a national id must be ten digits                                                                             0.07s  
+  ⨯ web registration stores the document privately and opens the dashboard                                       0.10s  
+  ⨯ a shop registration keeps the commercial profile pending                                                     0.11s  
+  ✓ identity cannot be approved without confirming the number matches                                            0.07s  
+  ✓ the authority can approve a matching identity                                                                0.09s  
+  ✓ the authority can reject a mismatched identity                                                               0.08s  
+  ⨯ the identity document is private to the owner and the authority                                              0.09s  
+
+   PASS  Tests\Feature\ImeiCheckTest
+  ✓ an unregistered imei returns the neutral state                                                               0.10s  
+  ✓ the lookup needs no account and masks the owner name                                                         0.10s  
+  ✓ a device with an open theft report is reported as stolen                                                     0.10s  
+  ✓ a device in a pending transfer is reported as pending                                                        0.10s  
+  ✓ an imei with a bad check digit is rejected                                                                   0.06s  
+
+   PASS  Tests\Feature\OwnershipHistoryPrivacyTest
+  ✓ an owner cannot read a previous owners identity number                                                       0.12s  
+  ✓ the authority can read the full ownership identity history                                                   0.08s  
+
+   PASS  Tests\Feature\PasswordResetTest
+  ✓ forgot password page is available                                                                            0.10s  
+  ✓ reset link is sent to a known account                                                                        0.07s  
+  ✓ unknown email gets the same public response                                                                  0.06s  
+  ✓ reset page renders the email from the link                                                                   0.07s  
+  ✓ a valid token changes the password and clears api tokens                                                     0.11s  
+  ✓ an invalid token is rejected                                                                                 0.08s  
+
+   PASS  Tests\Feature\SchemaConstraintsTest
+  ✓ an imei cannot belong to two devices                                                                         0.10s  
+  ✓ the database rejects a holding window outside 24 to 72 hours                                                 0.06s  
+  ✓ holding hours setting is clamped to the approved range                                                       0.07s  
+
+   PASS  Tests\Feature\TheftReportTest
+  ✓ owner files a report and the device becomes stolen                                                           0.14s  
+  ✓ a user cannot report someone elses device                                                                    0.10s  
+  ✓ a second active report cannot be filed                                                                       0.14s  
+  ✓ stolen devices are reported as stolen publicly                                                               0.12s  
+  ✓ authority rejecting a report returns the device to normal                                                    0.11s  
+  ✓ authority confirming a report keeps the device stolen                                                        0.09s  
+  ✓ an individual cannot resolve reports                                                                         0.07s  
+
+   PASS  Tests\Feature\TransactionFlowTest
+  ✓ seller starts a sale and the device is blocked                                                               0.10s  
+  ✓ a non owner cannot sell the device                                                                           0.06s  
+  ✓ a device with an active theft report cannot be sold                                                          0.06s  
+  ✓ a second sale cannot start while one is pending                                                              0.08s  
+  ✓ holding window is clamped to the approved range                                                              0.08s  
+  ✓ expired sales complete automatically and keep the history                                                    0.10s  
+  ✓ a transfer is not completed while a theft report is active                                                   0.10s  
+  ✓ seller can cancel a pending sale and the device is released                                                  0.10s  
+  ✓ a transaction cannot be completed twice                                                                      0.11s  
+
+   FAIL  Tests\Feature\WebAccountActionsTest
+  ✓ a user can register a device from the website                                                                0.08s  
+  ✓ an invalid imei is rejected on the website                                                                   0.04s  
+  ✓ a user can mark every notification as read                                                                   0.05s  
+  ⨯ a rejected identity can be uploaded again                                                                    0.06s  
+  ✓ a pending user sees the resubmit page                                                                        0.05s  
+  ✓ a verified user cannot resubmit an identity                                                                  0.05s  
+  ✓ the identity page requires a session                                                                         0.04s  
+
+Warning: file_put_contents(D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\.phpunit.result.cache): Failed to open stream: Permission denied in D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\vendor\phpunit\phpunit\src\Runner\ResultCache\DefaultResultCache.php on line 163
+
+   PASS  Tests\Feature\WebPortalTest
+  ✓ home page offers the public check                                                                            0.09s  
+  ✓ public check reports a clean device without exposing identity                                                0.11s  
+  ✓ public check warns about a stolen device                                                                     0.10s  
+  ✓ invalid imei is rejected on the website                                                                      0.05s  
+  ✓ login opens the user dashboard                                                                               0.10s  
+  ✓ dashboard requires a session                                                                                 0.05s  
+  ✓ an individual cannot open the authority area                                                                 0.05s  
+PHP Warning:  file_put_contents(D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\.phpunit.result.cache): Failed to open stream: Permission denied in D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\vendor\phpunit\phpunit\src\Runner\ResultCache\DefaultResultCache.php on line 163
+  ✓ authority can approve a shop from the dashboard                                                              0.13s  
+  ✓ authority can reject a theft report and release the device                                                   0.13s  
+  ✓ owner can open the device record from the web                                                                0.10s  
+  ✓ a stranger cannot open someone elses device record                                                           0.09s  
+  ✓ authority can look up a device record by imei                                                                0.10s  
+  ✓ authority device lookup rejects an invalid imei                                                              0.06s  
+  ✓ authority can open and resolve a dispute                                                                     0.12s  
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\AuthApiTest > shop owner registration creates a pending shop prof…  UnexpectedValueException   
+  The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: Unable to create a directory at D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\framework/testing/disks/local\shop-documents.
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+
+  at vendor\monolog\monolog\src\Monolog\Handler\StreamHandler.php:168
+    164▕             }
+    165▕             if (!\is_resource($stream)) {
+    166▕                 $this->stream = null;
+    167▕ 
+  ➜ 168▕                 throw new \UnexpectedValueException(sprintf('The stream or file "%s" could not be opened in append mode: '.$this->errorMessage, $url) . Utils::getRecordMessageForException($record));
+    169▕             }
+    170▕             stream_set_chunk_size($stream, $this->streamChunkSize);
+    171▕             $this->stream = $stream;
+    172▕             $this->inodeUrl = $this->getInodeFromUrl();
+
+  1   vendor\monolog\monolog\src\Monolog\Handler\StreamHandler.php:168
+  2   vendor\monolog\monolog\src\Monolog\Handler\AbstractProcessingHandler.php:44
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\IdentityVerificationTest > web registration stores the document privately and opens the das…   
+  Unable to find a file or directory at path [0].
+Failed asserting that false is true.
+
+  at vendor\laravel\framework\src\Illuminate\Filesystem\FilesystemAdapter.php:120
+    116▕         $paths = Arr::wrap($path);
+    117▕ 
+    118▕         foreach ($paths as $path) {
+    119▕             PHPUnit::assertTrue(
+  ➜ 120▕                 $this->exists($path), "Unable to find a file or directory at path [{$path}]."
+    121▕             );
+    122▕ 
+    123▕             if (! is_null($content)) {
+    124▕                 $actual = $this->get($path);
+
+  1   vendor\laravel\framework\src\Illuminate\Filesystem\FilesystemAdapter.php:120
+  2   tests\Feature\IdentityVerificationTest.php:85
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\IdentityVerificationTest > a shop registration keeps the commerci…  UnexpectedValueException   
+  The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: Unable to create a directory at D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\framework/testing/disks/local\shop-documents.
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+Context: {"exception":{}}
+
+  at vendor\monolog\monolog\src\Monolog\Handler\StreamHandler.php:168
+    164▕             }
+    165▕             if (!\is_resource($stream)) {
+    166▕                 $this->stream = null;
+    167▕ 
+  ➜ 168▕                 throw new \UnexpectedValueException(sprintf('The stream or file "%s" could not be opened in append mode: '.$this->errorMessage, $url) . Utils::getRecordMessageForException($record));
+    169▕             }
+    170▕             stream_set_chunk_size($stream, $this->streamChunkSize);
+    171▕             $this->stream = $stream;
+    172▕             $this->inodeUrl = $this->getInodeFromUrl();
+
+  1   vendor\monolog\monolog\src\Monolog\Handler\StreamHandler.php:168
+  2   vendor\monolog\monolog\src\Monolog\Handler\AbstractProcessingHandler.php:44
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\IdentityVerificationTest > the identity document is private to th…  UnexpectedValueException   
+  The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: The stream or file "D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+The exception occurred while attempting to log: file_put_contents(D:\mawthoq-workspace\mawthoq-fullstack_users_authority_api\storage\framework\views/27123c87992b5aab05327b2e7eef76d9.php): Failed to open stream: Permission denied
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+Context: {"userId":37,"exception":{}}
+
+  at vendor\monolog\monolog\src\Monolog\Handler\StreamHandler.php:168
+    164▕             }
+    165▕             if (!\is_resource($stream)) {
+    166▕                 $this->stream = null;
+    167▕ 
+  ➜ 168▕                 throw new \UnexpectedValueException(sprintf('The stream or file "%s" could not be opened in append mode: '.$this->errorMessage, $url) . Utils::getRecordMessageForException($record));
+    169▕             }
+    170▕             stream_set_chunk_size($stream, $this->streamChunkSize);
+    171▕             $this->stream = $stream;
+    172▕             $this->inodeUrl = $this->getInodeFromUrl();
+
+  1   vendor\monolog\monolog\src\Monolog\Handler\StreamHandler.php:168
+  2   vendor\monolog\monolog\src\Monolog\Handler\AbstractProcessingHandler.php:44
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\WebAccountActionsTest > a rejected identity can be uploaded again                              
+  Unable to find a file or directory at path [0].
+Failed asserting that false is true.
+
+  at vendor\laravel\framework\src\Illuminate\Filesystem\FilesystemAdapter.php:120
+    116▕         $paths = Arr::wrap($path);
+    117▕ 
+    118▕         foreach ($paths as $path) {
+    119▕             PHPUnit::assertTrue(
+  ➜ 120▕                 $this->exists($path), "Unable to find a file or directory at path [{$path}]."
+    121▕             );
+    122▕ 
+    123▕             if (! is_null($content)) {
+    124▕                 $actual = $this->get($path);
+
+  1   vendor\laravel\framework\src\Illuminate\Filesystem\FilesystemAdapter.php:120
+  2   tests\Feature\WebAccountActionsTest.php:111
+
+
+  Tests:    5 failed, 94 passed (336 assertions)
+  Duration: 14.53s
+

@@ -11,19 +11,25 @@ class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  State<NotificationsScreen> createState() => NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
-  late Future<List<AppNotice>> _future;
+class NotificationsScreenState extends State<NotificationsScreen> {
+  List<AppNotice> _notices = const [];
+  Object? _error;
+  bool _loading = true;
+
+  /// Bumped on every refresh so a slow, older response can never overwrite a
+  /// newer one (the shell syncs while a pull-to-refresh may be in flight).
+  int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    refresh();
   }
 
-  Future<List<AppNotice>> _load() async {
+  Future<List<AppNotice>> _fetch() async {
     final payload = await context.read<ApiClient>().get('/notifications');
 
     return (payload['data'] as List<dynamic>? ?? const [])
@@ -32,13 +38,43 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         .toList();
   }
 
-  void _reload() => setState(() => _future = _load());
+  /// Re-reads the list. The spinner only appears when there is nothing to show
+  /// yet, so a background sync never blanks the list.
+  Future<void> refresh() async {
+    if (!mounted) return;
+
+    final requestId = ++_requestId;
+
+    if (_notices.isEmpty) {
+      setState(() => _loading = true);
+    }
+
+    try {
+      final notices = await _fetch();
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _notices = notices;
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _loading = false;
+        // Keep whatever is already on screen; only report the failure when the
+        // screen would otherwise stay empty.
+        if (_notices.isEmpty) _error = error;
+      });
+    }
+  }
 
   Future<void> _markAll() async {
     try {
       await context.read<ApiClient>().post('/notifications/read-all');
       if (!mounted) return;
-      _reload();
+      refresh();
       showSuccessSnack(context, 'تم تعليم كل التنبيهات كمقروءة.');
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -51,7 +87,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     try {
       await context.read<ApiClient>().patch('/notifications/${notice.id}/read');
-      _reload();
+      if (!mounted) return;
+      refresh();
     } on ApiException catch (error) {
       if (!mounted) return;
       showErrorSnack(context, error.message);
@@ -66,77 +103,68 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [
           IconButton(
             tooltip: 'تحديث',
-            onPressed: _reload,
+            onPressed: refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: FutureBuilder<List<AppNotice>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: _buildBody(),
+    );
+  }
 
-          if (snapshot.hasError) {
-            final error = snapshot.error;
-            return ErrorView(
-              message: error is ApiException ? error.message : 'تعذر تحميل التنبيهات.',
-              onRetry: _reload,
-            );
-          }
+  Widget _buildBody() {
+    final notices = _notices;
 
-          final notices = snapshot.data ?? const <AppNotice>[];
+    if (notices.isEmpty) {
+      if (_loading) {
+        return const Center(child: CircularProgressIndicator());
+      }
 
-          if (notices.isEmpty) {
-            return const EmptyState(
-              icon: Icons.notifications_none_rounded,
-              title: 'لا توجد تنبيهات',
-              subtitle: 'ستصلك هنا تنبيهات تسجيل الأجهزة، معاملات البيع، وبلاغات السرقة.',
-            );
-          }
+      final error = _error;
+      if (error != null) {
+        return ErrorView(
+          message: error is ApiException ? error.message : 'تعذر تحميل التنبيهات.',
+          onRetry: refresh,
+        );
+      }
 
-          final unread = notices.where((notice) => notice.isUnread).length;
+      return const EmptyState(
+        icon: Icons.notifications_none_rounded,
+        title: 'لا توجد تنبيهات',
+        subtitle:
+            'ستصلك هنا تنبيهات تسجيل الأجهزة، معاملات البيع، وبلاغات السرقة.',
+      );
+    }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              _reload();
-              await _future;
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        unread > 0
-                            ? 'لديك $unread تنبيه غير مقروء. اضغط على التنبيه لتعليمه كمقروء.'
-                            : 'كل التنبيهات مقروءة.',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.muted,
-                          height: 1.7,
-                        ),
-                      ),
-                    ),
-                    if (unread > 0)
-                      TextButton.icon(
-                        onPressed: _markAll,
-                        icon: const Icon(Icons.done_all_rounded, size: 18),
-                        label: const Text('تعليم الكل'),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                for (final notice in notices) ...[
-                  _NoticeCard(notice: notice, onTap: () => _markRead(notice)),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ),
-          );
-        },
+    final unread = notices.where((notice) => notice.isUnread).length;
+
+    return RefreshIndicator(
+      onRefresh: refresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        children: [
+          PageHeader(
+            eyebrow: 'مركز التنبيهات',
+            title: unread > 0
+                ? '$unread تنبيهات\nبانتظارك.'
+                : 'كل شيء\nتحت السيطرة.',
+            subtitle: unread > 0
+                ? 'اضغط على أي تنبيه لتعليمه كمقروء، أو علّمها كلها مرة واحدة.'
+                : 'لا توجد تنبيهات غير مقروءة. ستظهر هنا كل تحديثات السجل.',
+            trailing: unread > 0
+                ? TextButton.icon(
+                    onPressed: _markAll,
+                    icon: const Icon(Icons.done_all_rounded, size: 18),
+                    label: const Text('تعليم الكل'),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 18),
+          for (final notice in notices) ...[
+            _NoticeCard(notice: notice, onTap: () => _markRead(notice)),
+            const SizedBox(height: 10),
+          ],
+        ],
       ),
     );
   }
@@ -152,8 +180,16 @@ class _NoticeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final unread = notice.isUnread;
     final (IconData icon, Color tone, Color soft) = switch (notice.type) {
-      'theft' => (Icons.gpp_bad_rounded, AppColors.danger, AppColors.dangerSoft),
-      'transaction' => (Icons.swap_horiz_rounded, AppColors.warning, AppColors.warningSoft),
+      'theft' => (
+          Icons.gpp_bad_rounded,
+          AppColors.danger,
+          AppColors.dangerSoft
+        ),
+      'transaction' => (
+          Icons.swap_horiz_rounded,
+          AppColors.warning,
+          AppColors.warningSoft
+        ),
       _ => (Icons.smartphone_rounded, AppColors.primary, AppColors.mint),
     };
 
@@ -168,7 +204,8 @@ class _NoticeCard extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(AppRadii.sm)),
+            decoration: BoxDecoration(
+                color: soft, borderRadius: BorderRadius.circular(AppRadii.sm)),
             child: Icon(icon, size: 20, color: tone),
           ),
           const SizedBox(width: 12),
@@ -182,7 +219,8 @@ class _NoticeCard extends StatelessWidget {
                       child: Text(
                         notice.title,
                         style: TextStyle(
-                          fontWeight: unread ? FontWeight.w800 : FontWeight.w700,
+                          fontWeight:
+                              unread ? FontWeight.w800 : FontWeight.w700,
                           fontSize: 14,
                           color: AppColors.deep,
                         ),
@@ -204,12 +242,14 @@ class _NoticeCard extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(
                   notice.body,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.7),
+                  style: const TextStyle(
+                      fontSize: 12.5, color: AppColors.muted, height: 1.7),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   formatDate(notice.createdAt),
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                  style:
+                      const TextStyle(fontSize: 11.5, color: AppColors.muted),
                 ),
               ],
             ),

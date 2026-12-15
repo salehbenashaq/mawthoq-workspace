@@ -42,31 +42,65 @@ class _SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: mawthoqDeep,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            BrandMark(onDark: true, size: 68),
-            SizedBox(height: 22),
-            Text(
-              'موثوق',
-              style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700),
+    return Scaffold(
+      backgroundColor: AppColors.deep,
+      body: Stack(
+        children: [
+          Positioned(
+            top: -140,
+            right: -100,
+            child: Container(
+              width: 360,
+              height: 360,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.glow.withOpacity(0.16),
+                    AppColors.glow.withOpacity(0)
+                  ],
+                ),
+              ),
             ),
-            SizedBox(height: 8),
-            Text(
-              'سجل ملكية الأجهزة',
-              style: TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'MOUTHOQ / REGISTRY',
+                  style: AppText.latinTag.copyWith(color: Colors.white24),
+                ),
+                const SizedBox(height: 26),
+                const BrandMark(onDark: true, size: 72),
+                const SizedBox(height: 22),
+                const Text(
+                  'موثوق',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                const Text(
+                  'سجل ملكية الأجهزة',
+                  style: TextStyle(color: Colors.white54, fontSize: 13),
+                ),
+                const SizedBox(height: 32),
+                const SizedBox(
+                  width: 26,
+                  height: 2,
+                  child: LinearProgressIndicator(
+                    backgroundColor: Colors.white12,
+                    color: AppColors.glow,
+                  ),
+                ),
+              ],
             ),
-            SizedBox(height: 28),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

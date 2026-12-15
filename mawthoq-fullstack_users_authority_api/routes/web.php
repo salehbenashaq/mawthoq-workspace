@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Web\ApiDocsController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\AuthorityController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\IdentityController;
 use App\Http\Controllers\Web\IdentityDocumentController;
+use App\Http\Controllers\Web\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/docs/api', [ApiDocsController::class, 'index'])->name('docs.api');
+Route::get('/docs/openapi.json', [ApiDocsController::class, 'spec'])->name('docs.openapi');
 Route::post('/check-imei', [HomeController::class, 'checkImei'])
     ->middleware('throttle:imei-check')
     ->name('check-imei');
@@ -29,9 +33,25 @@ Route::post('/check-imei', [HomeController::class, 'checkImei'])
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
+    Route::get('/login/verify', [AuthController::class, 'showLoginVerify'])->name('login.verify');
+    Route::post('/login/verify', [AuthController::class, 'verifyLogin'])->middleware('throttle:auth')->name('login.verify.store');
+    Route::post('/login/resend', [AuthController::class, 'resendLoginCode'])->middleware('throttle:3,1')->name('login.verify.resend');
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'create'])
+        ->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+    Route::get('/reset-password', [PasswordResetController::class, 'edit'])
+        ->name('password.reset');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'legacy'])
+        ->name('password.reset.legacy');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -69,9 +89,6 @@ Route::middleware(['auth', 'user.type:authority_admin'])->prefix('authority')->g
         ->name('authority.transactions.dispute');
     Route::post('/transactions/{transaction}/resolve-dispute', [AuthorityController::class, 'resolveDispute'])
         ->name('authority.transactions.resolve');
-    Route::patch('/users/{user}/verify', [AuthorityController::class, 'verifyUser'])
-        ->name('authority.users.verify');
-
     Route::patch('/identities/{user}/review', [AuthorityController::class, 'reviewIdentity'])
         ->name('authority.identities.review');
 });

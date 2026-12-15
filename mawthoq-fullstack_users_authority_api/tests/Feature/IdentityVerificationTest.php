@@ -6,9 +6,12 @@ namespace Tests\Feature;
 
 use App\Enums\IdentityStatus;
 use App\Enums\UserType;
+use App\Mail\VerificationCodeMail;
 use App\Models\User;
+use App\Models\VerificationCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -57,9 +60,10 @@ final class IdentityVerificationTest extends TestCase
         ])->assertSessionHasErrors('national_id_or_passport');
     }
 
-    public function test_web_registration_stores_the_document_privately_and_opens_the_dashboard(): void
+    public function test_web_registration_requires_an_email_code_before_the_dashboard(): void
     {
         Storage::fake('local');
+        Mail::fake();
 
         $response = $this->post('/register', [
             'user_type' => UserType::Individual->value,
@@ -74,7 +78,8 @@ final class IdentityVerificationTest extends TestCase
             'terms' => '1',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('login.verify'))->assertSessionHas('status');
+        $this->assertGuest();
 
         $user = User::query()->where('email', 'saleh@example.com')->firstOrFail();
 
@@ -84,9 +89,89 @@ final class IdentityVerificationTest extends TestCase
         $this->assertNotNull($user->id_document_path);
         Storage::disk('local')->assertExists($user->id_document_path);
 
-        $this->actingAs($user)->get('/dashboard')
-            ->assertOk()
-            ->assertSee('هوية قيد المراجعة');
+        $code = '';
+        Mail::assertSent(VerificationCodeMail::class, function (VerificationCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return $mail->purpose === 'registration';
+        });
+
+        $this->post(route('login.verify.store'), ['code' => $code])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('welcome', true);
+
+        $this->assertAuthenticatedAs($user);
+        $this->get('/dashboard')->assertOk()->assertSee('هوية قيد المراجعة');
+    }
+
+    public function test_a_code_from_an_earlier_registration_email_still_works_after_a_resend(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+
+        $this->post('/register', [
+            'user_type' => UserType::Individual->value,
+            'full_name' => 'نورة العتيبي',
+            'email' => 'resend@example.com',
+            'phone_number' => '0555444555',
+            'password' => 'Secret1234',
+            'password_confirmation' => 'Secret1234',
+            'identity_document_type' => 'national_id',
+            'national_id_or_passport' => '1099999999',
+            'id_document' => UploadedFile::fake()->create('id.jpg', 120, 'image/jpeg'),
+            'terms' => '1',
+        ])->assertRedirect(route('login.verify'));
+
+        $this->post(route('login.verify.resend'))->assertRedirect();
+
+        $codes = collect(Mail::sent(VerificationCodeMail::class))->pluck('code')->all();
+        $this->assertCount(2, $codes);
+
+        $this->post(route('login.verify.store'), ['code' => $codes[0]])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_registration_code_email_is_branded_for_account_activation(): void
+    {
+        $mail = new VerificationCodeMail('123456', VerificationCode::PURPOSE_REGISTRATION, 'نورة');
+
+        $mail->assertHasSubject('رمز تفعيل حسابك — موثوق');
+        $mail->assertSeeInHtml('رمز تفعيل حسابك');
+        $mail->assertDontSeeInHtml('استعادة كلمة المرور');
+    }
+
+    public function test_individual_registration_ignores_the_hidden_empty_shop_fields(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+
+        $this->post('/register', [
+            'user_type' => UserType::Individual->value,
+            'full_name' => 'نورة العتيبي',
+            'email' => 'individual@example.com',
+            'phone_number' => '0555222333',
+            'password' => 'Secret1234',
+            'password_confirmation' => 'Secret1234',
+            'identity_document_type' => 'national_id',
+            'national_id_or_passport' => '1088888888',
+            'id_document' => UploadedFile::fake()->create('id.jpg', 120, 'image/jpeg'),
+            'shop' => [
+                'shop_name' => '',
+                'owner_name' => '',
+                'commercial_register_number' => '',
+                'phone' => '',
+                'email' => '',
+            ],
+            'terms' => '1',
+        ])->assertRedirect(route('login.verify'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'individual@example.com',
+            'user_type' => UserType::Individual->value,
+        ]);
+        $this->assertDatabaseCount('shops', 0);
     }
 
     public function test_a_shop_registration_keeps_the_commercial_profile_pending(): void
@@ -180,6 +265,100 @@ final class IdentityVerificationTest extends TestCase
         $this->assertSame(IdentityStatus::Rejected, $user->identity_status);
         $this->assertFalse($user->is_verified);
         $this->assertSame('الرقم لا يطابق الصورة.', $user->identity_review_notes);
+    }
+
+    public function test_the_authority_dashboard_shows_the_saved_decision_and_its_reason(): void
+    {
+        $user = $this->pendingIdentity();
+        $admin = User::factory()->authorityAdmin()->create();
+
+        $this->actingAs($admin)
+            ->patch(route('authority.identities.review', $user), [
+                'decision' => 'rejected',
+                'notes' => 'الصورة غير واضحة والرقم غير مقروء.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get(route('authority'))
+            ->assertOk()
+            ->assertSee('قرارات التوثيق الأخيرة')
+            ->assertSee('مرفوض')
+            ->assertSee('الصورة غير واضحة والرقم غير مقروء.')
+            ->assertSee($admin->full_name);
+
+        $this->actingAs($user->fresh())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('الصورة غير واضحة والرقم غير مقروء.')
+            ->assertSee($admin->full_name);
+    }
+
+    public function test_each_account_row_states_whether_it_is_verified(): void
+    {
+        $user = $this->pendingIdentity();
+        $admin = User::factory()->authorityAdmin()->create();
+
+        // Only an approved identity review may mark an account as verified.
+        $this->assertFalse($user->fresh()->is_verified);
+
+        $html = $this->actingAs($admin)
+            ->get(route('authority'))
+            ->assertOk()
+            ->getContent();
+
+        $row = $this->accountRow($html, $user->email);
+        $this->assertStringContainsString('badge unregistered">غير معتمد</span>', $row);
+        $this->assertStringContainsString('مراجعة الطلب', $row);
+        $this->assertStringNotContainsString('badge approved">معتمد</span>', $row);
+
+        $this->actingAs($admin)
+            ->patch(route('authority.identities.review', $user), [
+                'decision' => 'approved',
+                'number_matches' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue($user->fresh()->is_verified);
+
+        $html = $this->actingAs($admin)
+            ->get(route('authority'))
+            ->assertOk()
+            ->getContent();
+
+        $row = $this->accountRow($html, $user->email);
+        $this->assertStringContainsString('badge approved">معتمد</span>', $row);
+        $this->assertStringContainsString('لا إجراء مطلوب', $row);
+    }
+
+    /**
+     * The row of one account, so a badge elsewhere on the page cannot satisfy
+     * the assertion and the check follows the reviewed account only.
+     */
+    private function accountRow(string $html, string $email): string
+    {
+        preg_match_all('/<tr\b.*?<\/tr>/su', $html, $rows);
+
+        foreach ($rows[0] as $row) {
+            if (str_contains($row, $email) && str_contains($row, 'data-label="التوثيق"')) {
+                return $row;
+            }
+        }
+
+        $this->fail('Account row not found for '.$email);
+    }
+
+    public function test_a_rejected_identity_needs_a_reason_for_the_account_holder(): void
+    {
+        $user = $this->pendingIdentity();
+
+        $this->actingAs(User::factory()->authorityAdmin()->create())
+            ->patch(route('authority.identities.review', $user), [
+                'decision' => 'rejected',
+            ])
+            ->assertSessionHasErrors('notes');
+
+        $this->assertSame(IdentityStatus::Pending, $user->fresh()->identity_status);
     }
 
     public function test_the_identity_document_is_private_to_the_owner_and_the_authority(): void

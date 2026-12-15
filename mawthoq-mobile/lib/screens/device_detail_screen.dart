@@ -30,13 +30,16 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
   }
 
   Future<Device> _loadDevice() async {
-    final payload = await context.read<ApiClient>().get('/devices/${widget.device.id}');
+    final payload =
+        await context.read<ApiClient>().get('/devices/${widget.device.id}');
 
     return Device.fromJson(payload['data'] as Map<String, dynamic>);
   }
 
   Future<List<OwnershipEntry>> _loadHistory() async {
-    final payload = await context.read<ApiClient>().get('/devices/${widget.device.id}/history');
+    final payload = await context
+        .read<ApiClient>()
+        .get('/devices/${widget.device.id}/history');
 
     return (payload['data'] as List<dynamic>? ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -61,7 +64,8 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
 
   Future<void> _openTheft(Device device) async {
     final filed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => TheftReportScreen(device: device)),
+      MaterialPageRoute<bool>(
+          builder: (_) => TheftReportScreen(device: device)),
     );
 
     if (filed == true) _reload();
@@ -90,7 +94,8 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
           if (snapshot.hasError) {
             final error = snapshot.error;
             return ErrorView(
-              message: error is ApiException ? error.message : 'تعذر تحميل الجهاز.',
+              message:
+                  error is ApiException ? error.message : 'تعذر تحميل الجهاز.',
               onRetry: _reload,
             );
           }
@@ -109,19 +114,32 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               children: [
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
-                      colors: [soft, Colors.white],
+                      colors: [soft, AppColors.surface],
                     ),
-                    borderRadius: BorderRadius.circular(AppRadii.xl),
-                    border: Border.all(color: tone.withOpacity(0.22)),
+                    borderRadius: BorderRadius.circular(AppRadii.xxl),
+                    border: Border.all(color: tone.withOpacity(0.20)),
+                    boxShadow: AppShadows.card,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          Text(
+                            'MOUTHOQ / DEVICE RECORD',
+                            style: AppText.latinTag
+                                .copyWith(color: AppColors.muted),
+                          ),
+                          const Spacer(),
+                          Icon(Icons.verified_rounded, size: 15, color: tone),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
                       Row(
                         children: [
                           Container(
@@ -132,7 +150,8 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
                               borderRadius: BorderRadius.circular(AppRadii.md),
                               border: Border.all(color: tone.withOpacity(0.2)),
                             ),
-                            child: Icon(Icons.smartphone_rounded, color: tone, size: 28),
+                            child: Icon(Icons.smartphone_rounded,
+                                color: tone, size: 28),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -168,13 +187,15 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
                 if (isStolen) ...[
                   const SizedBox(height: 14),
                   const InfoBanner.danger(
-                    text: 'هذا الجهاز مسجل عليه بلاغ سرقة نشط؛ لا يمكن بيعه حتى تُغلقه الجهة المختصة.',
+                    text:
+                        'هذا الجهاز مسجل عليه بلاغ سرقة نشط؛ لا يمكن بيعه حتى تُغلقه الجهة المختصة.',
                   ),
                 ],
                 if (device.status == 'pending_transfer') ...[
                   const SizedBox(height: 14),
                   const InfoBanner.warning(
-                    text: 'توجد معاملة نقل ملكية جارية على هذا الجهاز، وسيُحدَّث السجل تلقائياً بعد انتهاء فترة التعليق.',
+                    text:
+                        'توجد معاملة نقل ملكية جارية على هذا الجهاز، وسيُحدَّث السجل تلقائياً بعد انتهاء فترة التعليق.',
                   ),
                 ],
                 const SizedBox(height: 22),
@@ -209,7 +230,8 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
                 FutureBuilder<List<OwnershipEntry>>(
                   future: _history,
                   builder: (context, historySnapshot) {
-                    if (historySnapshot.connectionState == ConnectionState.waiting) {
+                    if (historySnapshot.connectionState ==
+                        ConnectionState.waiting) {
                       return const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
                         child: Center(child: CircularProgressIndicator()),
@@ -217,10 +239,12 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
                     }
 
                     if (historySnapshot.hasError) {
-                      return const InfoBanner.warning(text: 'تعذر تحميل سجل الملكية حالياً.');
+                      return const InfoBanner.warning(
+                          text: 'تعذر تحميل سجل الملكية حالياً.');
                     }
 
-                    final entries = historySnapshot.data ?? const <OwnershipEntry>[];
+                    final entries =
+                        historySnapshot.data ?? const <OwnershipEntry>[];
 
                     return Column(
                       children: [
@@ -275,7 +299,9 @@ class ActionTile extends StatelessWidget {
             Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(AppRadii.sm)),
+              decoration: BoxDecoration(
+                  color: soft,
+                  borderRadius: BorderRadius.circular(AppRadii.sm)),
               child: Icon(icon, color: tone, size: 21),
             ),
             const SizedBox(width: 12),
@@ -294,13 +320,15 @@ class ActionTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.muted, height: 1.5),
+                    style: const TextStyle(
+                        fontSize: 11.5, color: AppColors.muted, height: 1.5),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 6),
-            Icon(Icons.chevron_left_rounded, color: enabled ? AppColors.muted : AppColors.line),
+            Icon(Icons.chevron_left_rounded,
+                color: enabled ? AppColors.muted : AppColors.line),
           ],
         ),
       ),
@@ -332,10 +360,13 @@ class _HistoryTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: current ? AppColors.primary : AppColors.line,
                   shape: BoxShape.circle,
-                  border: current ? Border.all(color: AppColors.mint, width: 3) : null,
+                  border: current
+                      ? Border.all(color: AppColors.mint, width: 3)
+                      : null,
                 ),
               ),
-              if (!isLast) Container(width: 2, height: 50, color: AppColors.line),
+              if (!isLast)
+                Container(width: 2, height: 50, color: AppColors.line),
             ],
           ),
           const SizedBox(width: 12),
@@ -360,7 +391,8 @@ class _HistoryTile extends StatelessWidget {
                       ),
                       if (current)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 3),
                           decoration: BoxDecoration(
                             color: AppColors.mint,
                             borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -379,7 +411,8 @@ class _HistoryTile extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     'من ${formatDate(entry.startedAt)}${entry.endedAt == null ? '' : ' إلى ${formatDate(entry.endedAt)}'}',
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.muted, height: 1.6),
+                    style: const TextStyle(
+                        fontSize: 11.5, color: AppColors.muted, height: 1.6),
                   ),
                 ],
               ),

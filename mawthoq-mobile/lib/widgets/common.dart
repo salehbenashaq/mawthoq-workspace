@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 
-/// Rounded surface used for grouped content across the app.
-class AppCard extends StatelessWidget {
+/// Paper-like surface used for grouped content across the app.
+///
+/// The card is deliberately quiet: a warm gradient, one hairline, and a very
+/// soft shadow. Tappable cards gain a short press-scale instead of a heavy
+/// ripple, which keeps the registry feeling precise.
+class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
     required this.child,
@@ -24,28 +28,88 @@ class AppCard extends StatelessWidget {
   final bool dense;
 
   @override
+  State<AppCard> createState() => _AppCardState();
+}
+
+class _AppCardState extends State<AppCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final decorated = Container(
-      padding: padding,
+    final radius = BorderRadius.circular(AppRadii.xxl);
+    final borderColor = widget.accent?.withOpacity(0.32) ?? AppColors.line;
+
+    final surface = Ink(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(color: accent?.withOpacity(0.28) ?? AppColors.line),
-        boxShadow: dense ? null : appCardShadow,
+        gradient: AppGradients.card,
+        borderRadius: radius,
+        border: Border.all(color: borderColor),
       ),
-      child: child,
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: widget.accent == null ? 0 : 3,
+              decoration: BoxDecoration(
+                color: widget.accent,
+                borderRadius:
+                    const BorderRadius.horizontal(right: Radius.circular(3)),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 14,
+            right: 14,
+            child: Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.white.withOpacity(0),
+                    Colors.white,
+                    Colors.white.withOpacity(0)
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: widget.padding, child: widget.child),
+        ],
+      ),
     );
 
-    if (onTap == null) return decorated;
-
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadii.xl),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        child: decorated,
+    final shell = Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: widget.dense ? null : AppShadows.card,
       ),
+      child: widget.onTap == null
+          ? ClipRRect(borderRadius: radius, child: surface)
+          : Material(
+              color: Colors.transparent,
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onTap,
+                onHighlightChanged: (value) => setState(() => _pressed = value),
+                splashColor: AppColors.primary.withOpacity(0.06),
+                highlightColor: AppColors.primary.withOpacity(0.03),
+                child: surface,
+              ),
+            ),
+    );
+
+    if (widget.onTap == null) return shell;
+
+    return AnimatedScale(
+      scale: _pressed ? 0.985 : 1,
+      duration: const Duration(milliseconds: 130),
+      curve: Curves.easeOutCubic,
+      child: shell,
     );
   }
 }
@@ -75,23 +139,16 @@ class PageHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (eyebrow != null) ...[
-                Text(
-                  eyebrow!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                const SizedBox(height: 6),
+                Eyebrow(eyebrow!),
+                const SizedBox(height: 10),
               ],
               Text(title, style: Theme.of(context).textTheme.headlineSmall),
               if (subtitle != null) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 Text(
                   subtitle!,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.6),
+                  style: const TextStyle(
+                      color: AppColors.muted, fontSize: 12.5, height: 1.7),
                 ),
               ],
             ],
@@ -115,6 +172,19 @@ class SectionTitle extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Container(
+          width: 3,
+          height: 18,
+          margin: const EdgeInsets.only(top: 5, left: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.mintBright, AppColors.primary],
+            ),
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +194,8 @@ class SectionTitle extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.5),
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.muted, height: 1.6),
                 ),
               ],
             ],
@@ -146,20 +217,25 @@ class StatusChip extends StatelessWidget {
     final (Color color, Color background) = statusColors(status);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadii.pill)),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: color.withOpacity(0.14)),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 6,
-            height: 6,
+            width: 5,
+            height: 5,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Text(
             statusLabel(status),
-            style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700),
+            style: TextStyle(
+                color: color, fontSize: 10.5, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -217,18 +293,26 @@ class StatTile extends StatelessWidget {
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(AppRadii.sm)),
-            child: Icon(icon, size: 18, color: tone),
+            decoration: BoxDecoration(
+              color: soft,
+              borderRadius: BorderRadius.circular(AppRadii.sm),
+              border: Border.all(color: tone.withOpacity(0.10)),
+            ),
+            child: Icon(icon, size: 17, color: tone),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             value,
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppColors.deep),
+            style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: AppColors.deep),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             label,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.muted, height: 1.4),
+            style: const TextStyle(
+                fontSize: 11, color: AppColors.muted, height: 1.5),
           ),
         ],
       ),
@@ -264,21 +348,25 @@ class InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
       decoration: BoxDecoration(
-        color: soft,
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [soft, soft.withOpacity(0.45)],
+        ),
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: tone.withOpacity(0.2)),
+        border: Border.all(color: tone.withOpacity(0.18)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 19, color: tone),
+          Icon(icon, size: 18, color: tone),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(fontSize: 12.5, color: tone, height: 1.65),
+              style: TextStyle(fontSize: 12, color: tone, height: 1.7),
             ),
           ),
         ],
@@ -310,12 +398,23 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle),
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppGradients.mint,
+                border: Border.all(color: AppColors.primary.withOpacity(0.12)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withOpacity(0.10),
+                    blurRadius: 32,
+                    spreadRadius: -8,
+                  ),
+                ],
+              ),
               child: Icon(icon, size: 30, color: AppColors.primary),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -326,10 +425,11 @@ class EmptyState extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, height: 1.65, fontSize: 13),
+                style: const TextStyle(
+                    color: AppColors.muted, height: 1.7, fontSize: 12.5),
               ),
             ],
-            if (action != null) ...[const SizedBox(height: 20), action!],
+            if (action != null) ...[const SizedBox(height: 22), action!],
           ],
         ),
       ),
@@ -381,15 +481,16 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 118,
+            width: 116,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.6),
+              style: const TextStyle(
+                  color: AppColors.muted, fontSize: 12, height: 1.7),
             ),
           ),
           Expanded(
@@ -398,9 +499,9 @@ class InfoRow extends StatelessWidget {
               textDirection: ltr ? TextDirection.ltr : null,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 13.5,
+                fontSize: 13,
                 color: valueColor ?? AppColors.deep,
-                height: 1.6,
+                height: 1.7,
               ),
             ),
           ),
@@ -411,6 +512,7 @@ class InfoRow extends StatelessWidget {
   }
 }
 
+/// Primary action with a lit gradient and a quiet loading state.
 class LoadingButton extends StatelessWidget {
   const LoadingButton({
     super.key,
@@ -427,21 +529,64 @@ class LoadingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: loading ? null : onPressed,
-      icon: loading
-          ? const SizedBox(
-              height: 18,
-              width: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            )
-          : Icon(icon ?? Icons.arrow_forward_rounded, size: 20),
-      label: Text(label),
+    final enabled = !loading && onPressed != null;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Opacity(
+        opacity: enabled || loading ? 1 : 0.55,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: enabled ? AppGradients.action : null,
+              color: enabled ? null : AppColors.lineStrong,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              boxShadow: enabled ? AppShadows.action : null,
+            ),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              child: SizedBox(
+                height: 54,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (loading)
+                      const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    else
+                      Icon(icon ?? Icons.arrow_back_rounded,
+                          size: 19, color: Colors.white),
+                    const SizedBox(width: 9),
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// Compact header used inside list screens for a quick summary.
+/// Compact dark ledger strip used inside list screens for a quick summary.
 class SummaryStrip extends StatelessWidget {
   const SummaryStrip({super.key, required this.items});
 
@@ -449,26 +594,44 @@ class SummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      dense: true,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: BoxDecoration(
+        gradient: AppGradients.hero,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: AppColors.deepLine),
+        boxShadow: AppShadows.floating,
+      ),
       child: Row(
         children: [
           for (var index = 0; index < items.length; index++) ...[
             if (index > 0)
-              Container(width: 1, height: 34, color: AppColors.line, margin: const EdgeInsets.symmetric(horizontal: 12)),
+              Container(
+                width: 1,
+                height: 30,
+                color: Colors.white.withOpacity(0.10),
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     items[index].$1,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.deep),
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.glow,
+                      height: 1.2,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     items[index].$2,
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        const TextStyle(fontSize: 10.5, color: Colors.white54),
                   ),
                 ],
               ),
@@ -480,8 +643,7 @@ class SummaryStrip extends StatelessWidget {
   }
 }
 
-/// Square brand mark: a mint shield on deep pine, or inverted on dark hero
-/// surfaces so the logo stays legible either way.
+/// Square brand mark: a lit shield on deep pine, or glass on dark surfaces.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 42, this.onDark = false});
 
@@ -494,14 +656,37 @@ class BrandMark extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: onDark ? Colors.white.withOpacity(0.10) : AppColors.deep,
+        gradient: onDark
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(0.16),
+                  Colors.white.withOpacity(0.04)
+                ],
+              )
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.deepSoft, AppColors.deep],
+              ),
         borderRadius: BorderRadius.circular(size * 0.30),
-        border: onDark ? Border.all(color: Colors.white.withOpacity(0.16)) : null,
+        border: Border.all(
+          color: onDark ? AppColors.glow.withOpacity(0.22) : AppColors.deepLine,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (onDark ? AppColors.glow : AppColors.deep).withOpacity(0.20),
+            blurRadius: 18,
+            spreadRadius: -6,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Icon(
         Icons.verified_user_rounded,
-        size: size * 0.50,
-        color: onDark ? AppColors.mintBright : AppColors.mint,
+        size: size * 0.48,
+        color: onDark ? AppColors.glow : AppColors.mintBright,
       ),
     );
   }
@@ -516,27 +701,38 @@ class Eyebrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = onDark ? AppColors.mintBright : AppColors.primary;
+    final color = onDark ? AppColors.glow : AppColors.primary;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        Container(
+          width: 5,
+          height: 5,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 7),
         Text(
           text,
           style: AppText.eyebrow.copyWith(color: color),
         ),
         const SizedBox(width: 9),
         Container(
-          width: 20,
-          height: 1.4,
-          decoration: BoxDecoration(color: color.withOpacity(0.6), borderRadius: BorderRadius.circular(2)),
+          width: 26,
+          height: 1,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [color.withOpacity(0.55), color.withOpacity(0)],
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// Dark editorial hero with an optional faint registry grid and watermark.
+/// Dark editorial hero with a lit aurora, a faint registry grid and a
+/// watermark. Shared by the registry, access and guest-check screens.
 class DarkHero extends StatelessWidget {
   const DarkHero({
     super.key,
@@ -554,30 +750,66 @@ class DarkHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      borderRadius:
+          const BorderRadius.vertical(bottom: Radius.circular(AppRadii.xxl)),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [AppColors.deep, AppColors.deepSoft],
+            colors: [AppColors.deepSoft, AppColors.deep],
           ),
         ),
         child: Stack(
           children: [
-            if (showGrid) const Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+            Positioned(
+              top: -120,
+              right: -70,
+              child: _Glow(
+                size: 300,
+                color: AppColors.mintBright.withOpacity(0.17),
+              ),
+            ),
+            Positioned(
+              bottom: -140,
+              left: -80,
+              child: _Glow(
+                size: 280,
+                color: AppColors.primary.withOpacity(0.25),
+              ),
+            ),
+            if (showGrid)
+              const Positioned.fill(
+                  child: CustomPaint(painter: _GridPainter())),
+            Positioned(
+              top: 0,
+              left: 40,
+              right: 40,
+              child: Container(
+                height: 1,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      AppColors.glow.withOpacity(0.45),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
             if (watermark != null)
               Positioned(
-                left: -18,
-                bottom: -34,
+                left: -22,
+                bottom: -38,
                 child: IgnorePointer(
                   child: Text(
                     watermark!,
                     style: TextStyle(
-                      fontSize: 132,
+                      fontSize: 140,
                       fontWeight: FontWeight.w700,
                       height: 1,
-                      color: Colors.white.withOpacity(0.035),
+                      color: Colors.white.withOpacity(0.032),
                     ),
                   ),
                 ),
@@ -590,17 +822,38 @@ class DarkHero extends StatelessWidget {
   }
 }
 
-/// Faint 44px registry grid that mirrors the website hero.
+class _Glow extends StatelessWidget {
+  const _Glow({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withOpacity(0)]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Faint 52px registry grid that mirrors the website hero.
 class _GridPainter extends CustomPainter {
   const _GridPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.035)
+      ..color = AppColors.glow.withOpacity(0.035)
       ..strokeWidth = 1;
 
-    const step = 44.0;
+    const step = 52.0;
 
     for (var x = 0.0; x <= size.width; x += step) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
@@ -646,11 +899,13 @@ class StampBadge extends StatelessWidget {
 void showErrorSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.danger));
+    ..showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.danger));
 }
 
 void showSuccessSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.primaryDark));
+    ..showSnackBar(SnackBar(
+        content: Text(message), backgroundColor: AppColors.primaryDark));
 }

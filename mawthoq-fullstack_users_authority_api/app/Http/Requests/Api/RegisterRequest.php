@@ -26,7 +26,28 @@ final class RegisterRequest extends FormRequest
         return [
             'full_name' => ['required', 'string', 'max:150'],
             'identity_document_type' => ['required', Rule::in(['national_id', 'iqama', 'passport'])],
-            'national_id_or_passport' => ['required', 'string', 'max:32', 'unique:users,national_id_or_passport'],
+            'national_id_or_passport' => [
+                'required',
+                'string',
+                'max:32',
+                'unique:users,national_id_or_passport',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $type = (string) $this->input('identity_document_type');
+                    $value = (string) $value;
+
+                    if ($type === 'passport') {
+                        if (preg_match('/^[A-Za-z0-9]{6,20}$/', $value) !== 1) {
+                            $fail('رقم الجواز يجب أن يتكون من 6 إلى 20 حرفاً أو رقماً.');
+                        }
+
+                        return;
+                    }
+
+                    if (preg_match('/^[0-9]{10}$/', $value) !== 1) {
+                        $fail('رقم الهوية أو الإقامة يجب أن يكون 10 أرقام كما هو مطبوع على الوثيقة.');
+                    }
+                },
+            ],
             'email' => ['required', 'string', 'email', 'max:190', 'unique:users,email'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
             'phone_number' => ['nullable', 'string', 'max:32'],
@@ -38,17 +59,18 @@ final class RegisterRequest extends FormRequest
             'id_document' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
 
             'shop' => [$shopRequired, 'array'],
-            'shop.shop_name' => [$shopRequired, 'string', 'max:150'],
-            'shop.owner_name' => [$shopRequired, 'string', 'max:150'],
+            'shop.shop_name' => [$shopRequired, 'nullable', 'string', 'max:150'],
+            'shop.owner_name' => [$shopRequired, 'nullable', 'string', 'max:150'],
             'shop.commercial_register_number' => [
                 $shopRequired,
+                'nullable',
                 'string',
                 'max:64',
                 'unique:shops,commercial_register_number',
             ],
-            'shop.phone' => [$shopRequired, 'string', 'max:32'],
-            'shop.email' => [$shopRequired, 'string', 'email', 'max:190'],
-            'shop.commercial_register_document' => [$shopRequired, 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'shop.phone' => [$shopRequired, 'nullable', 'string', 'max:32'],
+            'shop.email' => [$shopRequired, 'nullable', 'string', 'email', 'max:190'],
+            'shop.commercial_register_document' => [$shopRequired, 'nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ];
     }
 

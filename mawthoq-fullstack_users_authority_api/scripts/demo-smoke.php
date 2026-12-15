@@ -15,6 +15,17 @@ declare(strict_types=1);
 $BASE = rtrim(getenv('MAWTHOQ_BASE') ?: 'http://127.0.0.1:8000', '/');
 $JAR = tempnam(sys_get_temp_dir(), 'mawthoq-cookies-');
 
+// The authority account has no default password; pass it through the same
+// variable DatabaseSeeder reads, e.g.
+// MAWTHOQ_ADMIN_PASSWORD='...' php scripts/demo-smoke.php
+$ADMIN_EMAIL = (string) (getenv('MAWTHOQ_ADMIN_EMAIL') ?: 'admin@mawthoq.local');
+$ADMIN_PASSWORD = (string) (getenv('MAWTHOQ_ADMIN_PASSWORD') ?: '');
+
+if ($ADMIN_PASSWORD === '') {
+    fwrite(STDERR, "MAWTHOQ_ADMIN_PASSWORD is required for the authority login checks.\n");
+    exit(2);
+}
+
 $pass = 0;
 $fail = 0;
 $failed = [];
@@ -156,6 +167,93 @@ function webToken(string $path): string
     return '';
 }
 
+/**
+ * The smoke test runs against the local app. Since it cannot read a real
+ * mailbox, it replaces the newest local challenge hash with a known code and
+ * then exercises the real /login/verify and /api/login/verify endpoints.
+ * Remote runs need a real code and are intentionally not automated here.
+ */
+function bootLocalApp(): bool
+{
+    global $BASE;
+
+    $host = parse_url($BASE, PHP_URL_HOST);
+
+    if (! in_array($host, ['127.0.0.1', 'localhost'], true)) {
+        return false;
+    }
+
+    static $booted = false;
+
+    if ($booted) {
+        return true;
+    }
+
+    require_once __DIR__.'/../vendor/autoload.php';
+    $app = require __DIR__.'/../bootstrap/app.php';
+    $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $booted = true;
+
+    return true;
+}
+
+function localCodeForChallenge(int $challengeId): ?string
+{
+    if (! bootLocalApp()) {
+        return null;
+    }
+
+    $challenge = \App\Models\VerificationCode::query()->find($challengeId);
+
+    if ($challenge === null) {
+        return null;
+    }
+
+    $code = '246810';
+    $challenge->forceFill(['code_hash' => \Illuminate\Support\Facades\Hash::make($code)])->save();
+
+    return $code;
+}
+
+function localCodeForEmail(string $email): ?string
+{
+    if (! bootLocalApp()) {
+        return null;
+    }
+
+    $user = \App\Models\User::query()->where('email', $email)->first();
+    $challenge = $user?->getKey() === null ? null : \App\Models\VerificationCode::query()
+        ->where('user_id', $user->getKey())
+        ->where('purpose', \App\Models\VerificationCode::PURPOSE_LOGIN)
+        ->whereNull('consumed_at')
+        ->latest('id')
+        ->first();
+
+    return $challenge === null ? null : localCodeForChallenge((int) $challenge->getKey());
+}
+
+function apiLogin(string $email, string $password): array
+{
+    $login = http('POST', '/api/login', ['email' => $email, 'password' => $password]);
+
+    return [
+        'login' => $login,
+        'token' => (string) ($login['json']['data']['token'] ?? ''),
+    ];
+}
+
+function webLogin(string $email, string $password): array
+{
+    $token = webToken('/login');
+    $login = http('POST', '/login', [
+        '_token' => $token,
+        'email' => $email,
+        'password' => $password,
+    ], null, true, false, false);
+
+    return ['login' => $login];
+}
+
 echo "Target: {$BASE}\n";
 echo str_repeat('-', 72)."\n";
 
@@ -198,9 +296,9 @@ check('web IMEI check shows a clean record', str_contains($r['raw'], 'سجل ن�
 
 // ------------------------------------------------------------------- API auth
 
-$r = http('POST', '/api/login', ['email' => 'saleh@mawthoq.local', 'password' => 'Demo!12345']);
-$salehToken = (string) ($r['json']['data']['token'] ?? '');
-check('login as demo seller', $r['code'] === 200 && $salehToken !== '', 'status '.$r['code']);
+$auth = apiLogin('saleh@mawthoq.local', 'Demo!12345');
+$salehToken = $auth['token'];
+check('existing user logs in directly', $auth['login']['code'] === 200 && $salehToken !== '', 'status '.$auth['login']['code']);
 
 $r = http('POST', '/api/login', ['email' => 'saleh@mawthoq.local', 'password' => 'wrong-password']);
 check('login rejects a bad password', $r['code'] === 401);
@@ -255,8 +353,15 @@ $r = http('POST', '/api/register', [
     'user_type' => 'individual',
     'id_document' => new CURLFile($idImagePath, 'image/png', 'id.png'),
 ], null, false, true);
-$newToken = (string) ($r['json']['data']['token'] ?? '');
-check('register a new individual account with an identity document', $r['code'] === 201 && $newToken !== '', 'status '.$r['code']);
+$challengeId = (int) ($r['json']['data']['challenge_id'] ?? 0);
+$code = localCodeForChallenge($challengeId);
+$verified = $code === null ? ['code' => 0, 'json' => []] : http('POST', '/api/register/verify', [
+    'challenge_id' => $challengeId,
+    'code' => $code,
+    'device_name' => 'demo-smoke',
+]);
+$newToken = (string) ($verified['json']['data']['token'] ?? '');
+check('register a new account and verify its email code', $r['code'] === 201 && $challengeId > 0 && $verified['code'] === 200 && $newToken !== '', 'status '.$r['code'].'/'.$verified['code']);
 
 $r = http('GET', '/api/profile', null, $newToken);
 check('new account waits for identity review', $r['code'] === 200 && ($r['json']['data']['identity_status'] ?? '') === 'pending');
@@ -398,8 +503,15 @@ $r = http('POST', '/api/register', [
     'shop[email]' => $shopEmail,
     'shop[commercial_register_document]' => new CURLFile($pngPath, 'image/png', 'register.png'),
 ], null, false, true);
-$shopToken = (string) ($r['json']['data']['token'] ?? '');
-check('register a shop with its commercial register', $r['code'] === 201 && $shopToken !== '', 'status '.$r['code']);
+$shopChallenge = (int) ($r['json']['data']['challenge_id'] ?? 0);
+$shopCode = localCodeForChallenge($shopChallenge);
+$shopVerified = $shopCode === null ? ['code' => 0, 'json' => []] : http('POST', '/api/register/verify', [
+    'challenge_id' => $shopChallenge,
+    'code' => $shopCode,
+    'device_name' => 'demo-smoke',
+]);
+$shopToken = (string) ($shopVerified['json']['data']['token'] ?? '');
+check('register a shop and verify its email code', $r['code'] === 201 && $shopChallenge > 0 && $shopVerified['code'] === 200 && $shopToken !== '', 'status '.$r['code'].'/'.$shopVerified['code']);
 
 $r = http('GET', '/api/shops/profile', null, $shopToken);
 check('new shop profile is pending review', $r['code'] === 200 && ($r['json']['data']['verification_status'] ?? '') === 'pending');
@@ -409,9 +521,9 @@ check('individual accounts have no shop profile', $r['code'] === 404);
 
 // -------------------------------------------------------------- authority API
 
-$r = http('POST', '/api/login', ['email' => 'admin@mawthoq.local', 'password' => 'ChangeMe!12345']);
-$adminToken = (string) ($r['json']['data']['token'] ?? '');
-check('login as authority', $r['code'] === 200 && $adminToken !== '');
+$auth = apiLogin($ADMIN_EMAIL, $ADMIN_PASSWORD);
+$adminToken = $auth['token'];
+check('authority logs in directly', $auth['login']['code'] === 200 && $adminToken !== '', 'status '.$auth['login']['code']);
 
 $r = http('GET', '/api/admin/dashboard', null, $newToken);
 check('normal users cannot open the authority API', $r['code'] === 403);
@@ -467,8 +579,12 @@ $r = http('GET', '/api/admin/users?q=noura@mawthoq.local', null, $adminToken);
 $nouraId = (int) ($r['json']['data'][0]['id'] ?? 0);
 check('authority searches users', $r['code'] === 200 && $nouraId > 0);
 
+// Chapter 4.1: the verify path only accepts an identity decision, never a bare flag.
 $r = http('PATCH', "/api/admin/users/{$nouraId}/verify", ['is_verified' => true], $adminToken);
-check('authority verifies an account', $r['code'] === 200 && ($r['json']['data']['is_verified'] ?? false) === true);
+check('manual verification without an identity decision is rejected', $r['code'] === 422);
+
+$r = http('PATCH', "/api/admin/users/{$nouraId}/verify", ['decision' => 'approved'], $adminToken);
+check('identity approval without a number match is rejected', $r['code'] === 422);
 
 $r = http('GET', "/api/admin/devices/{$cleanImei}/history", null, $adminToken);
 check('authority reads a full device history by IMEI', $r['code'] === 200 && ($r['json']['data']['device']['id'] ?? 0) > 0);
@@ -488,13 +604,8 @@ check('API logout works', $r['code'] === 200);
 $r = http('GET', '/api/devices', null, $newToken);
 check('token is invalid after logout', $r['code'] === 401);
 
-$token = webToken('/login');
-$r = http('POST', '/login', [
-    '_token' => $token,
-    'email' => 'saleh@mawthoq.local',
-    'password' => 'Demo!12345',
-], null, true, false, false);
-check('web login redirects to the user dashboard', $r['code'] === 302 && str_contains((string) $r['location'], '/dashboard'), (string) $r['location']);
+$web = webLogin('saleh@mawthoq.local', 'Demo!12345');
+check('web login opens the user dashboard directly', $web['login']['code'] === 302 && str_contains((string) $web['login']['location'], '/dashboard'), (string) $web['login']['location']);
 
 $r = http('GET', '/dashboard', null, null, false, false, false);
 check('web dashboard renders the account', $r['code'] === 200 && str_contains($r['raw'], 'صالح أحمد المطيري'));
@@ -506,13 +617,8 @@ $token = webToken('/dashboard');
 $r = http('POST', '/logout', ['_token' => $token], null, true, false, false);
 check('web logout works', $r['code'] === 302);
 
-$token = webToken('/login');
-$r = http('POST', '/login', [
-    '_token' => $token,
-    'email' => 'admin@mawthoq.local',
-    'password' => 'ChangeMe!12345',
-], null, true, false, false);
-check('authority web login redirects to the panel', $r['code'] === 302 && str_contains((string) $r['location'], '/authority'));
+$webAdmin = webLogin($ADMIN_EMAIL, $ADMIN_PASSWORD);
+check('authority web login redirects to the panel', $webAdmin['login']['code'] === 302 && str_contains((string) $webAdmin['login']['location'], '/authority'), (string) $webAdmin['login']['location']);
 
 $r = http('GET', '/authority', null, null, false, false, false);
 check('authority panel renders', $r['code'] === 200 && str_contains($r['raw'], 'موثوق'));

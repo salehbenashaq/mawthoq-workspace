@@ -6,6 +6,22 @@ import 'token_store.dart';
 
 enum AuthStatus { loading, signedOut, signedIn }
 
+/// The server response after the password is accepted. It is not a session
+/// yet; the emailed six-digit code completes the login.
+class LoginChallenge {
+  const LoginChallenge({
+    required this.challengeId,
+    required this.email,
+    required this.message,
+    required this.expiresIn,
+  });
+
+  final int challengeId;
+  final String email;
+  final String message;
+  final int expiresIn;
+}
+
 class AuthController extends ChangeNotifier {
   AuthController(this._api) {
     _api.onUnauthorized = _expireSession;
@@ -17,11 +33,20 @@ class AuthController extends ChangeNotifier {
   AuthStatus _status = AuthStatus.loading;
   User? _user;
   bool _busy = false;
+  bool _welcomePending = false;
 
   AuthStatus get status => _status;
   User? get user => _user;
   bool get isAuthenticated => _status == AuthStatus.signedIn;
   bool get isBusy => _busy;
+
+  /// True only for the first successful verified login of this account.
+  bool consumeWelcome() {
+    if (!_welcomePending) return false;
+
+    _welcomePending = false;
+    return true;
+  }
 
   Future<void> restore() async {
     final token = await _store.read();
@@ -45,7 +70,11 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> login({required String email, required String password}) async {
+  /// An existing account signs in directly; no email code is required.
+  Future<void> login({
+    required String email,
+    required String password,
+  }) async {
     _busy = true;
     notifyListeners();
 
@@ -63,7 +92,39 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> registerIndividual({
+  Future<bool> verifyRegistration({
+    required int challengeId,
+    required String code,
+  }) async {
+    _busy = true;
+    notifyListeners();
+
+    try {
+      final payload = await _api.post('/register/verify', {
+        'challenge_id': challengeId,
+        'code': code.trim(),
+        'device_name': 'mawthoq-mobile',
+      });
+
+      await _applySession(payload);
+      _welcomePending = true;
+
+      return true;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<LoginChallenge> resendRegistration(int challengeId) async {
+    final payload = await _api.post('/register/resend', {
+      'challenge_id': challengeId,
+    });
+
+    return _challengeFrom(payload, _user?.email ?? '');
+  }
+
+  Future<LoginChallenge> registerIndividual({
     required String fullName,
     required String email,
     required String password,
@@ -87,7 +148,8 @@ class AuthController extends ChangeNotifier {
           'password_confirmation': passwordConfirmation,
           'national_id_or_passport': nationalId.trim(),
           'identity_document_type': identityDocumentType,
-          if (phoneNumber != null && phoneNumber.trim().isNotEmpty) 'phone_number': phoneNumber.trim(),
+          if (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+            'phone_number': phoneNumber.trim(),
           'user_type': 'individual',
         },
         fileField: 'id_document',
@@ -95,14 +157,14 @@ class AuthController extends ChangeNotifier {
         filename: identityFilename,
       );
 
-      await _applySession(payload);
+      return _challengeFrom(payload, email);
     } finally {
       _busy = false;
       notifyListeners();
     }
   }
 
-  Future<void> registerShop({
+  Future<LoginChallenge> registerShop({
     required String fullName,
     required String email,
     required String password,
@@ -133,7 +195,8 @@ class AuthController extends ChangeNotifier {
           'password_confirmation': passwordConfirmation,
           'national_id_or_passport': nationalId.trim(),
           'identity_document_type': identityDocumentType,
-          if (phoneNumber != null && phoneNumber.trim().isNotEmpty) 'phone_number': phoneNumber.trim(),
+          if (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+            'phone_number': phoneNumber.trim(),
           'user_type': 'shop_owner',
           'shop[shop_name]': shopName.trim(),
           'shop[owner_name]': ownerName.trim(),
@@ -152,11 +215,46 @@ class AuthController extends ChangeNotifier {
         },
       );
 
-      await _applySession(payload);
+      return _challengeFrom(payload, email);
     } finally {
       _busy = false;
       notifyListeners();
     }
+  }
+
+  LoginChallenge _challengeFrom(Map<String, dynamic> payload, String email) {
+    final data = payload['data'] as Map<String, dynamic>;
+
+    return LoginChallenge(
+      challengeId: (data['challenge_id'] as num).toInt(),
+      email: data['email']?.toString() ?? email.trim(),
+      message: data['message']?.toString() ??
+          'أرسلنا رمز تحقق مكوّناً من 6 أرقام إلى بريدك الإلكتروني.',
+      expiresIn: (data['expires_in'] as num?)?.toInt() ?? 600,
+    );
+  }
+
+  Future<String> requestPasswordReset({required String email}) async {
+    final payload = await _api.post('/forgot-password', {
+      'email': email.trim(),
+    });
+
+    return payload['message']?.toString() ??
+        'إذا كان البريد مسجلاً، فسيصلك رمز الاستعادة خلال دقائق.';
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await _api.post('/reset-password', {
+      'email': email.trim(),
+      'code': code.trim(),
+      'password': password,
+      'password_confirmation': passwordConfirmation,
+    });
   }
 
   Future<void> refreshProfile() async {
@@ -198,5 +296,6 @@ class AuthController extends ChangeNotifier {
     _api.token = null;
     _user = null;
     _status = AuthStatus.signedOut;
+    _welcomePending = false;
   }
 }

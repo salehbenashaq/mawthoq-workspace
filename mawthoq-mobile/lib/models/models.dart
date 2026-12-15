@@ -19,8 +19,10 @@ class Shop {
         id: json['id'] as int,
         shopName: json['shop_name']?.toString() ?? '',
         ownerName: json['owner_name']?.toString() ?? '',
-        commercialRegisterNumber: json['commercial_register_number']?.toString() ?? '',
-        verificationStatus: json['verification_status']?.toString() ?? 'pending',
+        commercialRegisterNumber:
+            json['commercial_register_number']?.toString() ?? '',
+        verificationStatus:
+            json['verification_status']?.toString() ?? 'pending',
         reviewNotes: json['review_notes']?.toString(),
       );
 }
@@ -176,7 +178,8 @@ class SaleTransaction {
   final String? createdAt;
   final Device? device;
 
-  factory SaleTransaction.fromJson(Map<String, dynamic> json) => SaleTransaction(
+  factory SaleTransaction.fromJson(Map<String, dynamic> json) =>
+      SaleTransaction(
         id: json['id'] as int,
         status: json['status']?.toString() ?? 'pending',
         buyerFullName: json['buyer_full_name']?.toString() ?? '',
@@ -213,7 +216,8 @@ class TheftReportItem {
   final String? resolutionNotes;
   final Device? device;
 
-  factory TheftReportItem.fromJson(Map<String, dynamic> json) => TheftReportItem(
+  factory TheftReportItem.fromJson(Map<String, dynamic> json) =>
+      TheftReportItem(
         id: json['id'] as int,
         status: json['status']?.toString() ?? 'active',
         incidentDetails: json['incident_details']?.toString() ?? '',
@@ -282,9 +286,13 @@ class LookupResult {
       status: json['status']?.toString() ?? 'unregistered',
       message: json['message']?.toString() ?? '',
       ownerName: json['owner_name']?.toString(),
-      brand: device is Map<String, dynamic> ? device['brand']?.toString() : null,
-      model: device is Map<String, dynamic> ? device['model']?.toString() : null,
-      registeredAt: device is Map<String, dynamic> ? device['registered_at']?.toString() : null,
+      brand:
+          device is Map<String, dynamic> ? device['brand']?.toString() : null,
+      model:
+          device is Map<String, dynamic> ? device['model']?.toString() : null,
+      registeredAt: device is Map<String, dynamic>
+          ? device['registered_at']?.toString()
+          : null,
     );
   }
 }

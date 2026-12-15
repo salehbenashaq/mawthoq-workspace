@@ -11,20 +11,28 @@ class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
 
   @override
-  State<TransactionsScreen> createState() => _TransactionsScreenState();
+  State<TransactionsScreen> createState() => TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
-  late Future<List<SaleTransaction>> _future;
+class TransactionsScreenState extends State<TransactionsScreen> {
+  List<SaleTransaction> _transactions = const [];
+  Object? _error;
+  bool _loading = true;
+
+  /// Bumped on every refresh so a slow, older response can never overwrite a
+  /// newer one (the shell syncs while a pull-to-refresh may be in flight).
+  int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    refresh();
   }
 
-  Future<List<SaleTransaction>> _load() async {
-    final payload = await context.read<ApiClient>().get('/transactions', query: {'role': 'all'});
+  Future<List<SaleTransaction>> _fetch() async {
+    final payload = await context
+        .read<ApiClient>()
+        .get('/transactions', query: {'role': 'all'});
 
     return (payload['data'] as List<dynamic>? ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -32,17 +40,52 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         .toList();
   }
 
-  void _reload() => setState(() => _future = _load());
+  /// Re-reads the list. The spinner only appears when there is nothing to show
+  /// yet, so a background sync never blanks the list.
+  Future<void> refresh() async {
+    if (!mounted) return;
+
+    final requestId = ++_requestId;
+
+    if (_transactions.isEmpty) {
+      setState(() => _loading = true);
+    }
+
+    try {
+      final transactions = await _fetch();
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _transactions = transactions;
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _loading = false;
+        // Keep whatever is already on screen; only report the failure when the
+        // screen would otherwise stay empty.
+        if (_transactions.isEmpty) _error = error;
+      });
+    }
+  }
 
   Future<void> _cancel(SaleTransaction transaction) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('إلغاء المعاملة'),
-        content: const Text('سيتم إلغاء البيع وإعادة الجهاز إلى سجلك كجهاز نظيف. هل تريد المتابعة؟'),
+        content: const Text(
+            'سيتم إلغاء البيع وإعادة الجهاز إلى سجلك كجهاز نظيف. هل تريد المتابعة؟'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('تأكيد الإلغاء')),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('رجوع')),
+          FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('تأكيد الإلغاء')),
         ],
       ),
     );
@@ -59,7 +102,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
       if (!mounted) return;
       showSuccessSnack(context, 'تم إلغاء المعاملة.');
-      _reload();
+      refresh();
     } on ApiException catch (error) {
       if (!mounted) return;
       showErrorSnack(context, error.message);
@@ -74,68 +117,68 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         actions: [
           IconButton(
             tooltip: 'تحديث',
-            onPressed: _reload,
+            onPressed: refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: FutureBuilder<List<SaleTransaction>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: _buildBody(),
+    );
+  }
 
-          if (snapshot.hasError) {
-            final error = snapshot.error;
-            return ErrorView(
-              message: error is ApiException ? error.message : 'تعذر تحميل المعاملات.',
-              onRetry: _reload,
-            );
-          }
+  Widget _buildBody() {
+    final transactions = _transactions;
 
-          final transactions = snapshot.data ?? const <SaleTransaction>[];
+    if (transactions.isEmpty) {
+      if (_loading) {
+        return const Center(child: CircularProgressIndicator());
+      }
 
-          if (transactions.isEmpty) {
-            return const EmptyState(
-              icon: Icons.swap_horiz_rounded,
-              title: 'لا توجد معاملات',
-              subtitle: 'عند بيع أحد أجهزتك ستظهر هنا مع حالة فترة التعليق.',
-            );
-          }
+      final error = _error;
+      if (error != null) {
+        return ErrorView(
+          message:
+              error is ApiException ? error.message : 'تعذر تحميل المعاملات.',
+          onRetry: refresh,
+        );
+      }
 
-          final pending = transactions.where((item) => item.status == 'pending').length;
-          final completed = transactions.where((item) => item.status == 'completed').length;
+      return const EmptyState(
+        icon: Icons.swap_horiz_rounded,
+        title: 'لا توجد معاملات',
+        subtitle: 'عند بيع أحد أجهزتك ستظهر هنا مع حالة فترة التعليق.',
+      );
+    }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              _reload();
-              await _future;
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                const Text(
-                  'تابع البيع من بداية التعليق حتى إتمام النقل أو إلغائه.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.7),
-                ),
-                const SizedBox(height: 12),
-                SummaryStrip(
-                  items: [
-                    ('${transactions.length}', 'إجمالي المعاملات'),
-                    ('$pending', 'قيد التعليق'),
-                    ('$completed', 'مكتملة'),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                for (final transaction in transactions) ...[
-                  _TransactionCard(transaction: transaction, onCancel: _cancel),
-                  const SizedBox(height: 12),
-                ],
-              ],
-            ),
-          );
-        },
+    final pending =
+        transactions.where((item) => item.status == 'pending').length;
+    final completed =
+        transactions.where((item) => item.status == 'completed').length;
+
+    return RefreshIndicator(
+      onRefresh: refresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        children: [
+          const PageHeader(
+            eyebrow: 'سجل المعاملات',
+            title: 'كل نقل ملكية،\nبترتيبه الزمني.',
+            subtitle: 'تابع البيع من بداية التعليق حتى إتمام النقل أو إلغائه.',
+          ),
+          const SizedBox(height: 18),
+          SummaryStrip(
+            items: [
+              ('${transactions.length}', 'إجمالي المعاملات'),
+              ('$pending', 'قيد التعليق'),
+              ('$completed', 'مكتملة'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          for (final transaction in transactions) ...[
+            _TransactionCard(transaction: transaction, onCancel: _cancel),
+            const SizedBox(height: 12),
+          ],
+        ],
       ),
     );
   }
@@ -176,7 +219,8 @@ class _TransactionCard extends StatelessWidget {
                   color: AppColors.mint,
                   borderRadius: BorderRadius.circular(AppRadii.sm),
                 ),
-                child: const Icon(Icons.smartphone_rounded, color: AppColors.primary, size: 21),
+                child: const Icon(Icons.smartphone_rounded,
+                    color: AppColors.primary, size: 21),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -184,7 +228,8 @@ class _TransactionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      transaction.device?.title ?? 'جهاز #${transaction.device?.id ?? ''}',
+                      transaction.device?.title ??
+                          'جهاز #${transaction.device?.id ?? ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -196,7 +241,8 @@ class _TransactionCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       formatPrice(transaction.salePrice),
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                      style:
+                          const TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
                 ),

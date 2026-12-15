@@ -4,12 +4,8 @@
 
 @section('content')
 <div class="container dashboard-wrap">
-    @php
-        $pendingCount = $transactions->filter(fn ($item) => $item->status->value === 'pending')->count();
-        $unreadCount = $notifications->filter(fn ($item) => $item->read_at === null)->count();
-    @endphp
-
-    <div class="page-head" style="margin-bottom:22px">
+    <div class="account-banner">
+    <div class="page-head">
         <div class="identity-card">
             <span class="avatar" aria-hidden="true">{{ mb_substr($user->full_name, 0, 1) }}</span>
             <div>
@@ -17,8 +13,8 @@
                 <h1 style="margin-bottom:4px">مرحباً، {{ $user->full_name }}</h1>
                 <div class="meta">
                     <span class="muted">{{ \App\Support\Labels::userType($user->user_type->value) }}</span>
-                    <span class="badge {{ $user->is_verified ? 'approved' : 'pending' }}">
-                        {{ $user->is_verified ? 'حساب موثّق' : 'قيد التوثيق' }}
+                    <span class="badge {{ $user->isIdentityVerified() ? 'approved' : 'pending' }}">
+                        {{ $user->isIdentityVerified() ? 'حساب موثّق' : 'قيد التوثيق' }}
                     </span>
                 </div>
             </div>
@@ -26,9 +22,10 @@
 
         <a class="btn ghost small" href="{{ route('home') }}#check">فحص IMEI</a>
     </div>
+    </div>
 
     @php
-        $identityStatus = $user->identity_status->value;
+        $identityStatus = ($user->identity_status ?? \App\Enums\IdentityStatus::Unsubmitted)->value;
         $identityTone = match ($identityStatus) {
             'verified' => 'approved',
             'pending' => 'pending',
@@ -66,6 +63,19 @@
                         لم تُرفع وثيقة الهوية بعد، ولا يمكن اعتماد الحساب قبلها.
                 @endswitch
             </p>
+            @if ($user->identity_reviewed_at)
+                <div class="strip-meta">
+                    <span>آخر مراجعة: {{ $user->identity_reviewed_at->format('Y-m-d H:i') }}</span>
+                    @if ($user->identityReviewer)
+                        <span class="dot" aria-hidden="true"></span>
+                        <span>راجعها: {{ $user->identityReviewer->full_name }}</span>
+                    @endif
+                    @if ($identityStatus === 'verified' && filled($user->identity_review_notes))
+                        <span class="dot" aria-hidden="true"></span>
+                        <span>ملاحظة المراجع: {{ $user->identity_review_notes }}</span>
+                    @endif
+                </div>
+            @endif
         </div>
         @if ($user->id_document_path)
             <a class="btn ghost small" href="{{ route('identity.document', $user) }}" target="_blank" rel="noopener">عرض وثيقتي</a>
@@ -77,28 +87,35 @@
         @endunless
     </div>
 
+    @php
+        $arrow = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>';
+    @endphp
+
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
-        <div class="stat">
+        <a class="stat" href="#devices" title="الانتقال إلى أجهزتي">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
             </span>
-            <b>{{ $devices->count() }}</b>
-            <span>أجهزة مسجلة</span>
-        </div>
-        <div class="stat warn">
+            <b>{{ $devices->total() }}</b>
+            <span class="stat-label">أجهزة مسجلة</span>
+            <span class="stat-cta">أجهزتي {!! $arrow !!}</span>
+        </a>
+        <a class="stat warn" href="#transactions" title="الانتقال إلى المعاملات">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             </span>
             <b>{{ $pendingCount }}</b>
-            <span>معاملات قيد التعليق</span>
-        </div>
-        <div class="stat blue">
+            <span class="stat-label">معاملات قيد التعليق</span>
+            <span class="stat-cta">آخر المعاملات {!! $arrow !!}</span>
+        </a>
+        <a class="stat blue" href="#notifications" title="الانتقال إلى التنبيهات">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
             </span>
             <b>{{ $unreadCount }}</b>
-            <span>تنبيهات غير مقروءة</span>
-        </div>
+            <span class="stat-label">تنبيهات غير مقروءة</span>
+            <span class="stat-cta">التنبيهات {!! $arrow !!}</span>
+        </a>
     </div>
 
     @if ($user->shop)
@@ -121,10 +138,10 @@
     @endif
 
     <div class="grid two" style="margin-top:18px;align-items:start">
-        <div class="card">
+        <div class="card anchor-target" id="devices">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">
                 <h2 style="font-size:19px;margin:0">أجهزتي</h2>
-                <span class="badge plain">{{ $devices->count() }} جهاز</span>
+                <span class="badge plain">{{ $devices->total() }} جهاز</span>
             </div>
 
             <details class="inline-form">
@@ -190,12 +207,14 @@
                     </table>
                 </div>
             @endif
+
+            @include('partials.pagination', ['paginator' => $devices])
         </div>
 
-        <div class="card">
+        <div class="card anchor-target" id="transactions">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">
                 <h2 style="font-size:19px;margin:0">آخر المعاملات</h2>
-                <span class="badge plain">{{ $transactions->count() }}</span>
+                <span class="badge plain">{{ $transactions->total() }}</span>
             </div>
 
             @if ($transactions->isEmpty())
@@ -225,10 +244,12 @@
                     </table>
                 </div>
             @endif
+
+            @include('partials.pagination', ['paginator' => $transactions])
         </div>
     </div>
 
-    <div class="card" style="margin-top:18px">
+    <div class="card anchor-target" style="margin-top:18px" id="notifications">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
             <h2 style="font-size:19px;margin:0">أحدث التنبيهات</h2>
             @if ($unreadCount > 0)

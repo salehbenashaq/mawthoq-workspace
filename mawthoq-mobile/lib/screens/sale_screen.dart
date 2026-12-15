@@ -50,8 +50,12 @@ class _SaleScreenState extends State<SaleScreen> {
           '\n\nيمكنك إلغاء المعاملة خلال فترة التعليق، وبعدها يُكتمل النقل تلقائياً.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('مراجعة')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('تأكيد البيع')),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('مراجعة')),
+          FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('تأكيد البيع')),
         ],
       ),
     );
@@ -66,13 +70,16 @@ class _SaleScreenState extends State<SaleScreen> {
         'device_id': widget.device.id,
         'buyer_full_name': _buyerName.text.trim(),
         'buyer_national_id_or_passport': _buyerNationalId.text.trim(),
-        if (_buyerPhone.text.trim().isNotEmpty) 'buyer_phone': _buyerPhone.text.trim(),
-        if (_price.text.trim().isNotEmpty) 'sale_price': double.tryParse(_price.text.trim()),
+        if (_buyerPhone.text.trim().isNotEmpty)
+          'buyer_phone': _buyerPhone.text.trim(),
+        if (_price.text.trim().isNotEmpty)
+          'sale_price': double.tryParse(_price.text.trim()),
         'holding_hours': _hours.round(),
       });
 
       if (!mounted) return;
-      showSuccessSnack(context, 'بدأت فترة التعليق، وسيُكتمل النقل تلقائياً بعد ${_hours.round()} ساعة.');
+      showSuccessSnack(context,
+          'بدأت فترة التعليق، وسيُكتمل النقل تلقائياً بعد ${_hours.round()} ساعة.');
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -94,6 +101,13 @@ class _SaleScreenState extends State<SaleScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
+            const PageHeader(
+              eyebrow: 'نقل ملكية محمي',
+              title: 'بِع بثقة،\nوبفترة تعليق.',
+              subtitle:
+                  'لن ينتقل الجهاز فوراً؛ تبقى المعاملة قابلة للإلغاء قبل الإتمام.',
+            ),
+            const SizedBox(height: 20),
             AppCard(
               child: Row(
                 children: [
@@ -102,7 +116,8 @@ class _SaleScreenState extends State<SaleScreen> {
                   Expanded(
                     child: Text(
                       widget.device.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: mawthoqDeep),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, color: mawthoqDeep),
                     ),
                   ),
                 ],
@@ -122,8 +137,9 @@ class _SaleScreenState extends State<SaleScreen> {
                 labelText: 'الاسم الكامل للمشتري',
                 prefixIcon: Icon(Icons.person_outline_rounded),
               ),
-              validator: (value) =>
-                  (value == null || value.trim().isEmpty) ? 'أدخل اسم المشتري' : null,
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? 'أدخل اسم المشتري'
+                  : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -154,7 +170,8 @@ class _SaleScreenState extends State<SaleScreen> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _price,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
                 labelText: 'سعر البيع (اختياري)',
                 prefixIcon: Icon(Icons.payments_outlined),
@@ -170,7 +187,8 @@ class _SaleScreenState extends State<SaleScreen> {
                     children: [
                       const Text(
                         'فترة التعليق',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: mawthoqDeep),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700, color: mawthoqDeep),
                       ),
                       Text(
                         '${_hours.round()} ساعة',
@@ -188,11 +206,14 @@ class _SaleScreenState extends State<SaleScreen> {
                     max: 72,
                     divisions: 48,
                     activeColor: mawthoqGreen,
-                    onChanged: _busy ? null : (value) => setState(() => _hours = value),
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _hours = value),
                   ),
                   const Text(
                     'خلال هذه الفترة يمكن إلغاء البيع، وبعد انتهائها يُنقل الجهاز تلقائياً إلى المشتري ويُحفظ في سجل الملكية.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.7),
+                    style: TextStyle(
+                        fontSize: 12.5, color: AppColors.muted, height: 1.7),
                   ),
                 ],
               ),

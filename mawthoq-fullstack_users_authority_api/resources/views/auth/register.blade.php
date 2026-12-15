@@ -39,7 +39,7 @@
                             <input type="radio" name="user_type" value="shop_owner"
                                    @checked(old('user_type') === 'shop_owner')>
                             <span class="choice-body">
-                                <span class="feature-icon" style="background:var(--info-soft);color:var(--info)" aria-hidden="true">
+                                <span class="feature-icon" aria-hidden="true">
                                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16l-1 11H5z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>
                                 </span>
                                 <b>حساب محل</b>
@@ -224,7 +224,7 @@
                     </div>
                 </div>
 
-                <div class="card tight side-card" style="background:var(--mint);border-color:#CFE8DD;box-shadow:none">
+                <div class="card tight side-card" style="background:var(--mint);border-color:var(--line);box-shadow:none">
                     <h3 style="font-size:13.5px">خصوصية الوثيقة</h3>
                     <p class="notice" style="margin:0">
                         لا تظهر صورة الهوية في الفحص العام ولا لأي مستخدم آخر، ولا تُستخدم إلا للتحقق من الهوية
@@ -273,13 +273,31 @@
                 });
             }
 
-            document.querySelectorAll('input[name="user_type"]').forEach(function (radio) {
-                radio.addEventListener('change', function () {
-                    if (radio.checked && radio.value === 'shop_owner') {
-                        document.getElementById('shop-details').setAttribute('open', 'open');
-                    }
+            const shopDetails = document.getElementById('shop-details');
+
+            function toggleShopDetails() {
+                if (!shopDetails) return;
+
+                const selected = document.querySelector('input[name="user_type"]:checked');
+                const isShop = selected !== null && selected.value === 'shop_owner';
+
+                shopDetails.hidden = !isShop;
+                shopDetails.querySelectorAll('input, select, textarea').forEach(function (field) {
+                    field.disabled = !isShop;
                 });
+
+                if (isShop) {
+                    shopDetails.setAttribute('open', 'open');
+                } else {
+                    shopDetails.removeAttribute('open');
+                }
+            }
+
+            document.querySelectorAll('input[name="user_type"]').forEach(function (radio) {
+                radio.addEventListener('change', toggleShopDetails);
             });
+
+            toggleShopDetails();
         })();
     </script>
 @endpush

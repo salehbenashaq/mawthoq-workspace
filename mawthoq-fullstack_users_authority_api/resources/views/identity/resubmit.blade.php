@@ -69,7 +69,7 @@
             </div>
         </form>
 
-        <div class="card flat" style="margin-top:16px;background:var(--mint);border-color:#CFE8DD;box-shadow:none">
+        <div class="card flat" style="margin-top:16px;background:var(--mint);border-color:var(--line);box-shadow:none">
             <p class="notice" style="margin:0">
                 وثيقتك السابقة تُحذف عند رفع الجديدة، ولا يظهر أي منهما للعامة أو لمستخدم آخر.
             </p>

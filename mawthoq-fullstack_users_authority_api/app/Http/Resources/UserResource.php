@@ -23,7 +23,8 @@ final class UserResource extends JsonResource
             'email' => $this->email,
             'phone_number' => $this->phone_number,
             'user_type' => $this->user_type->value,
-            'is_verified' => (bool) $this->is_verified,
+            // Verification is the identity decision, not the copied flag.
+            'is_verified' => $this->isIdentityVerified(),
             'identity_status' => $this->identity_status?->value ?? 'unsubmitted',
             'identity_document_type' => $this->identity_document_type,
             // The full number never leaves the server through the API.

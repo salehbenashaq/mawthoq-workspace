@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\Enums\TransactionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Transaction;
@@ -21,15 +22,24 @@ final class DashboardController extends Controller
         $user = $request->user();
 
         return view('dashboard', [
-            'user' => $user->load('shop'),
-            'devices' => $user->devices()->with('identifiers')->latest()->limit(10)->get(),
+            'user' => $user->load(['shop', 'identityReviewer']),
+            'devices' => $user->devices()
+                ->with('identifiers')
+                ->latest()
+                ->paginate(8, ['*'], 'devices_page')
+                ->withQueryString(),
             'transactions' => Transaction::query()
                 ->where('seller_id', $user->getKey())
                 ->with('device')
                 ->latest()
-                ->limit(10)
-                ->get(),
+                ->paginate(8, ['*'], 'transactions_page')
+                ->withQueryString(),
             'notifications' => $user->notifications()->latest('id')->limit(6)->get(),
+            'pendingCount' => Transaction::query()
+                ->where('seller_id', $user->getKey())
+                ->where('status', TransactionStatus::Pending->value)
+                ->count(),
+            'unreadCount' => $user->notifications()->whereNull('read_at')->count(),
         ]);
     }
 

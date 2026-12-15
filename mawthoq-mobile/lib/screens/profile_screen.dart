@@ -43,67 +43,104 @@ class ProfileScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.xl),
-              gradient: const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [AppColors.deep, AppColors.deepSoft],
-              ),
+              borderRadius: BorderRadius.circular(AppRadii.xxl),
+              gradient: AppGradients.hero,
+              border: Border.all(color: AppColors.deepLine),
+              boxShadow: AppShadows.floating,
             ),
-            child: Row(
+            child: Stack(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: Colors.white.withOpacity(0.16)),
-                  ),
-                  child: const Icon(Icons.person_rounded, color: Colors.white, size: 27),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.fullName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                Positioned(
+                  top: -70,
+                  left: -50,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 170,
+                      height: 170,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            AppColors.glow.withOpacity(0.16),
+                            AppColors.glow.withOpacity(0),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(AppRadii.pill),
-                  ),
-                  child: Text(
-                    user.isVerified ? 'موثّق' : 'قيد التوثيق',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
                     ),
                   ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'MOUTHOQ / ACCOUNT',
+                      style: AppText.latinTag.copyWith(color: Colors.white24),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            border: Border.all(
+                                color: Colors.white.withOpacity(0.16)),
+                          ),
+                          child: const Icon(Icons.person_rounded,
+                              color: Colors.white, size: 27),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                user.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 11.5, color: Colors.white70),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 11, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.10),
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                            border: Border.all(
+                                color: Colors.white.withOpacity(0.16)),
+                          ),
+                          child: Text(
+                            user.isVerified ? 'موثّق' : 'قيد التوثيق',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.glow,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -157,7 +194,8 @@ class ProfileScreen extends StatelessWidget {
                           color: AppColors.mint,
                           borderRadius: BorderRadius.circular(AppRadii.sm),
                         ),
-                        child: const Icon(Icons.storefront_rounded, color: AppColors.primary, size: 20),
+                        child: const Icon(Icons.storefront_rounded,
+                            color: AppColors.primary, size: 20),
                       ),
                       const SizedBox(width: 11),
                       Expanded(
@@ -208,11 +246,13 @@ class ProfileScreen extends StatelessWidget {
 
               if (confirmed == true) await auth.logout();
             },
-            icon: const Icon(Icons.logout_rounded, color: AppColors.danger, size: 19),
+            icon: const Icon(Icons.logout_rounded,
+                color: AppColors.danger, size: 19),
             style: OutlinedButton.styleFrom(
               side: BorderSide(color: AppColors.danger.withOpacity(0.30)),
             ),
-            label: const Text('تسجيل الخروج', style: TextStyle(color: AppColors.danger)),
+            label: const Text('تسجيل الخروج',
+                style: TextStyle(color: AppColors.danger)),
           ),
           const SizedBox(height: 14),
           const Text(

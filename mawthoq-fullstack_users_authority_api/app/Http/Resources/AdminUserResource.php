@@ -27,7 +27,9 @@ final class AdminUserResource extends JsonResource
             'email' => $this->email,
             'phone_number' => $this->phone_number,
             'user_type' => $this->user_type->value,
-            'is_verified' => (bool) $this->is_verified,
+            // Derived from the identity decision so a stale flag can never be
+            // reported as a verified account here.
+            'is_verified' => $this->isIdentityVerified(),
             'shop' => new ShopResource($this->whenLoaded('shop')),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

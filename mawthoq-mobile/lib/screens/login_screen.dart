@@ -5,6 +5,7 @@ import '../core/api_client.dart';
 import '../core/auth_controller.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/forgot_password_sheet.dart';
 import 'imei_check_screen.dart';
 import 'register_screen.dart';
 
@@ -81,14 +82,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           SizedBox(height: 3),
                           Text(
                             'سجل ملكية الأجهزة',
-                            style: TextStyle(fontSize: 10.5, color: Colors.white60),
+                            style: TextStyle(
+                                fontSize: 10.5, color: Colors.white60),
                           ),
                         ],
                       ),
                       const Spacer(),
                       Text(
                         'MOUTHOQ',
-                        style: AppText.serial.copyWith(color: Colors.white38, letterSpacing: 2.4),
+                        style: AppText.serial.copyWith(
+                            color: Colors.white38, letterSpacing: 2.4),
                       ),
                     ],
                   ),
@@ -117,11 +120,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 18),
                   const Row(
                     children: [
-                      _HeroPoint(icon: Icons.shield_outlined, label: 'فترة تعليق'),
+                      _HeroPoint(
+                          icon: Icons.shield_outlined, label: 'فترة تعليق'),
                       SizedBox(width: 8),
-                      _HeroPoint(icon: Icons.qr_code_scanner_rounded, label: 'فحص فوري'),
+                      _HeroPoint(
+                          icon: Icons.qr_code_scanner_rounded,
+                          label: 'فحص فوري'),
                       SizedBox(width: 8),
-                      _HeroPoint(icon: Icons.history_rounded, label: 'سجل كامل'),
+                      _HeroPoint(
+                          icon: Icons.history_rounded, label: 'سجل كامل'),
                     ],
                   ),
                 ],
@@ -152,7 +159,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             const Spacer(),
                             Text(
                               'حساب فرد أو جهة',
-                              style: AppText.serial.copyWith(color: AppColors.muted),
+                              style: AppText.serial
+                                  .copyWith(color: AppColors.muted),
                             ),
                           ],
                         ),
@@ -166,8 +174,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             prefixIcon: Icon(Icons.alternate_email_rounded),
                           ),
                           validator: (value) {
-                            if (value == null || value.trim().isEmpty) return 'أدخل البريد الإلكتروني';
-                            if (!value.contains('@')) return 'صيغة البريد غير صحيحة';
+                            if (value == null || value.trim().isEmpty) {
+                              return 'أدخل البريد الإلكتروني';
+                            }
+                            if (!value.contains('@')) {
+                              return 'صيغة البريد غير صحيحة';
+                            }
                             return null;
                           },
                         ),
@@ -180,22 +192,49 @@ class _LoginScreenState extends State<LoginScreen> {
                             labelText: 'كلمة المرور',
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
-                              tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-                              onPressed: () => setState(() => _obscure = !_obscure),
+                              tooltip: _obscure
+                                  ? 'إظهار كلمة المرور'
+                                  : 'إخفاء كلمة المرور',
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
                               icon: Icon(
-                                _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                _obscure
+                                    ? Icons.visibility_off_rounded
+                                    : Icons.visibility_rounded,
                                 size: 20,
                               ),
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty) return 'أدخل كلمة المرور';
-                            if (value.length < 8) return 'كلمة المرور 8 أحرف على الأقل';
+                            if (value == null || value.isEmpty) {
+                              return 'أدخل كلمة المرور';
+                            }
+                            if (value.length < 8) {
+                              return 'كلمة المرور 8 أحرف على الأقل';
+                            }
                             return null;
                           },
                           onFieldSubmitted: (_) => _submit(),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 2),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => showForgotPasswordSheet(
+                                      context,
+                                      initialEmail: _email.text,
+                                    ),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 34),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text('نسيت كلمة المرور؟'),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         LoadingButton(
                           label: 'تسجيل الدخول',
                           icon: Icons.login_rounded,
@@ -218,7 +257,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: busy
                           ? null
                           : () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const RegisterScreen()),
                               ),
                       child: const Text('إنشاء حساب'),
                     ),
@@ -230,7 +270,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? null
                       : () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => const ImeiCheckScreen(showAppBar: true),
+                              builder: (_) =>
+                                  const ImeiCheckScreen(showAppBar: true),
                             ),
                           ),
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 19),

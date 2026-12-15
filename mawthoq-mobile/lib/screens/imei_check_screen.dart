@@ -48,7 +48,8 @@ class _ImeiCheckScreenState extends State<ImeiCheckScreen> {
       });
 
       if (!mounted) return;
-      setState(() => _result = LookupResult.fromJson(payload['data'] as Map<String, dynamic>));
+      setState(() => _result =
+          LookupResult.fromJson(payload['data'] as Map<String, dynamic>));
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error.field('imei') ?? error.message);
@@ -71,7 +72,8 @@ class _ImeiCheckScreenState extends State<ImeiCheckScreen> {
         children: [
           DarkHero(
             watermark: 'فحص',
-            padding: EdgeInsets.fromLTRB(22, widget.showAppBar ? 14 : 0, 22, 26),
+            padding:
+                EdgeInsets.fromLTRB(22, widget.showAppBar ? 14 : 0, 22, 26),
             child: SafeArea(
               top: !widget.showAppBar,
               bottom: false,
@@ -98,26 +100,31 @@ class _ImeiCheckScreenState extends State<ImeiCheckScreen> {
                           SizedBox(height: 2),
                           Text(
                             'سجل ملكية الأجهزة',
-                            style: TextStyle(fontSize: 10.5, color: Colors.white60),
+                            style: TextStyle(
+                                fontSize: 10.5, color: Colors.white60),
                           ),
                         ],
                       ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.07),
                           borderRadius: BorderRadius.circular(AppRadii.pill),
-                          border: Border.all(color: Colors.white.withOpacity(0.14)),
+                          border:
+                              Border.all(color: Colors.white.withOpacity(0.14)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.public_rounded, size: 13, color: AppColors.mintBright),
+                            const Icon(Icons.public_rounded,
+                                size: 13, color: AppColors.mintBright),
                             const SizedBox(width: 5),
                             Text(
                               'بدون حساب',
-                              style: AppText.serial.copyWith(color: Colors.white),
+                              style:
+                                  AppText.serial.copyWith(color: Colors.white),
                             ),
                           ],
                         ),
@@ -199,8 +206,12 @@ class _ImeiCheckScreenState extends State<ImeiCheckScreen> {
                             final text = Imei.normalize(value ?? '');
 
                             if (text.isEmpty) return 'أدخل رقم IMEI';
-                            if (text.length != 15) return 'رقم IMEI يجب أن يكون 15 رقماً';
-                            if (!Imei.passesLuhn(text)) return 'رقم IMEI غير صحيح (فشل التحقق)';
+                            if (text.length != 15) {
+                              return 'رقم IMEI يجب أن يكون 15 رقماً';
+                            }
+                            if (!Imei.passesLuhn(text)) {
+                              return 'رقم IMEI غير صحيح (فشل التحقق)';
+                            }
 
                             return null;
                           },
@@ -209,7 +220,10 @@ class _ImeiCheckScreenState extends State<ImeiCheckScreen> {
                         const SizedBox(height: 8),
                         const Text(
                           'للعثور على الرقم: اطلب من البائع كتابة *#06# في جهازه.',
-                          style: TextStyle(fontSize: 11, color: AppColors.muted, height: 1.6),
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: AppColors.muted,
+                              height: 1.6),
                         ),
                         const SizedBox(height: 14),
                         LoadingButton(
@@ -235,7 +249,8 @@ class _ImeiCheckScreenState extends State<ImeiCheckScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'تنبيه: غياب بلاغ السرقة لا يُعد ضماناً قانونياً كاملاً. توثيق موثوق يعتمد على ما سُجّل في المنصة حتى لحظة الفحص.',
-                  style: TextStyle(fontSize: 11, color: AppColors.muted, height: 1.8),
+                  style: TextStyle(
+                      fontSize: 11, color: AppColors.muted, height: 1.8),
                 ),
               ],
             ),
@@ -254,9 +269,21 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color color, Color soft, IconData icon) = switch (result.status) {
-      'clean' => (AppColors.success, AppColors.successSoft, Icons.verified_rounded),
-      'stolen' => (AppColors.danger, AppColors.dangerSoft, Icons.gpp_bad_rounded),
-      'pending_transfer' => (AppColors.warning, AppColors.warningSoft, Icons.hourglass_top_rounded),
+      'clean' => (
+          AppColors.success,
+          AppColors.successSoft,
+          Icons.verified_rounded
+        ),
+      'stolen' => (
+          AppColors.danger,
+          AppColors.dangerSoft,
+          Icons.gpp_bad_rounded
+        ),
+      'pending_transfer' => (
+          AppColors.warning,
+          AppColors.warningSoft,
+          Icons.hourglass_top_rounded
+        ),
       _ => (AppColors.muted, AppColors.sandDeep, Icons.help_outline_rounded),
     };
 
@@ -282,7 +309,8 @@ class _ResultCard extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
                         color: soft,
                         borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -293,7 +321,8 @@ class _ResultCard extends StatelessWidget {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                                color: color, shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -327,7 +356,9 @@ class _ResultCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            deviceTitle.isEmpty ? statusLabel(result.status) : deviceTitle,
+                            deviceTitle.isEmpty
+                                ? statusLabel(result.status)
+                                : deviceTitle,
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -339,7 +370,8 @@ class _ResultCard extends StatelessWidget {
                           Text(
                             'IMEI · ${maskImei(result.imei)}',
                             textDirection: TextDirection.ltr,
-                            style: AppText.imei.copyWith(color: AppColors.muted, fontSize: 11),
+                            style: AppText.imei
+                                .copyWith(color: AppColors.muted, fontSize: 11),
                           ),
                         ],
                       ),
@@ -359,20 +391,24 @@ class _ResultCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   result.message,
-                  style: const TextStyle(height: 1.75, fontSize: 12.5, color: AppColors.ink),
+                  style: const TextStyle(
+                      height: 1.75, fontSize: 12.5, color: AppColors.ink),
                 ),
                 if (result.brand != null) ...[
                   const SizedBox(height: 12),
                   Container(height: 1, color: AppColors.line),
                   const SizedBox(height: 8),
                   InfoRow('تاريخ التسجيل', formatDate(result.registeredAt)),
-                  if (result.ownerName != null) InfoRow('اسم المالك', result.ownerName!),
+                  if (result.ownerName != null)
+                    InfoRow('اسم المالك', result.ownerName!),
                 ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     StampBadge(
-                      result.status == 'clean' ? 'موثّق' : statusLabel(result.status),
+                      result.status == 'clean'
+                          ? 'موثّق'
+                          : statusLabel(result.status),
                       color: color,
                     ),
                     const Spacer(),
@@ -403,7 +439,10 @@ class _LegendCard extends StatelessWidget {
         children: [
           Text(
             'كيف تقرأ النتيجة؟',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.deep),
+            style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.deep),
           ),
           SizedBox(height: 12),
           _LegendRow(
@@ -469,13 +508,18 @@ class _LegendRow extends StatelessWidget {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(fontFamily: AppFonts.family, fontSize: 11.5, height: 1.7),
+                style: const TextStyle(
+                    fontFamily: AppFonts.family, fontSize: 11.5, height: 1.7),
                 children: [
                   TextSpan(
                     text: '$title — ',
-                    style: TextStyle(color: color, fontWeight: FontWeight.w600, height: 1.7),
+                    style: TextStyle(
+                        color: color, fontWeight: FontWeight.w600, height: 1.7),
                   ),
-                  TextSpan(text: text, style: const TextStyle(color: AppColors.muted, height: 1.7)),
+                  TextSpan(
+                      text: text,
+                      style:
+                          const TextStyle(color: AppColors.muted, height: 1.7)),
                 ],
               ),
             ),

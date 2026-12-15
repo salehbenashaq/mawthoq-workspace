@@ -63,8 +63,12 @@ class _TheftReportScreenState extends State<TheftReportScreen> {
           'حتى تراجع الجهة المختصة البلاغ. هل تريد المتابعة؟',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('تأكيد البلاغ')),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('رجوع')),
+          FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('تأكيد البلاغ')),
         ],
       ),
     );
@@ -76,20 +80,21 @@ class _TheftReportScreenState extends State<TheftReportScreen> {
 
     try {
       await context.read<ApiClient>().postMultipart(
-        '/theft-reports',
-        {
-          'device_id': widget.device.id.toString(),
-          'incident_details': _details.text.trim(),
-          if (_policeNumber.text.trim().isNotEmpty)
-            'police_report_number': _policeNumber.text.trim(),
-        },
-        fileField: _evidenceBytes == null ? null : 'evidence',
-        fileBytes: _evidenceBytes,
-        filename: _evidenceName,
-      );
+            '/theft-reports',
+            {
+              'device_id': widget.device.id.toString(),
+              'incident_details': _details.text.trim(),
+              if (_policeNumber.text.trim().isNotEmpty)
+                'police_report_number': _policeNumber.text.trim(),
+            },
+            fileField: _evidenceBytes == null ? null : 'evidence',
+            fileBytes: _evidenceBytes,
+            filename: _evidenceName,
+          );
 
       if (!mounted) return;
-      showSuccessSnack(context, 'تم تسجيل البلاغ، وسيظهر الجهاز كمسروق في الاستعلام العام.');
+      showSuccessSnack(
+          context, 'تم تسجيل البلاغ، وسيظهر الجهاز كمسروق في الاستعلام العام.');
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -111,6 +116,13 @@ class _TheftReportScreenState extends State<TheftReportScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
+            const PageHeader(
+              eyebrow: 'حماية السجل',
+              title: 'بلاغ سرقة\nيوقف البيع.',
+              subtitle:
+                  'سيُعلن الجهاز مسروقاً لكل من يفحصه حتى تنتهي مراجعة الجهة المختصة.',
+            ),
+            const SizedBox(height: 20),
             AppCard(
               child: Row(
                 children: [
@@ -121,7 +133,8 @@ class _TheftReportScreenState extends State<TheftReportScreen> {
                       color: AppColors.mint,
                       borderRadius: BorderRadius.circular(AppRadii.sm),
                     ),
-                    child: const Icon(Icons.smartphone_rounded, color: AppColors.primary, size: 21),
+                    child: const Icon(Icons.smartphone_rounded,
+                        color: AppColors.primary, size: 21),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -141,7 +154,8 @@ class _TheftReportScreenState extends State<TheftReportScreen> {
                         const SizedBox(height: 2),
                         const Text(
                           'الجهاز الذي سيُسجّل البلاغ عليه',
-                          style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                          style:
+                              TextStyle(fontSize: 11.5, color: AppColors.muted),
                         ),
                       ],
                     ),
@@ -184,7 +198,9 @@ class _TheftReportScreenState extends State<TheftReportScreen> {
             const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: _busy ? null : _pickEvidence,
-              icon: Icon(_evidenceBytes == null ? Icons.attach_file_rounded : Icons.check_circle_rounded),
+              icon: Icon(_evidenceBytes == null
+                  ? Icons.attach_file_rounded
+                  : Icons.check_circle_rounded),
               label: Text(_evidenceName ?? 'إرفاق مستند (اختياري)'),
             ),
             const SizedBox(height: 24),

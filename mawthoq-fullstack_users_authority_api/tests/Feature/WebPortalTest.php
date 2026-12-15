@@ -7,12 +7,14 @@ namespace Tests\Feature;
 use App\Enums\ShopVerificationStatus;
 use App\Enums\TheftReportStatus;
 use App\Enums\TransactionStatus;
+use App\Mail\VerificationCodeMail;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\DeviceRegistrationService;
 use App\Services\TheftReportService;
 use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\GeneratesImeis;
 use Tests\TestCase;
 
@@ -75,7 +77,7 @@ final class WebPortalTest extends TestCase
         $this->assertNull(session('lookup_result'));
     }
 
-    public function test_login_opens_the_user_dashboard(): void
+    public function test_existing_user_login_opens_the_dashboard_directly(): void
     {
         $user = User::factory()->create([
             'email' => 'saleh@example.com',
@@ -88,8 +90,47 @@ final class WebPortalTest extends TestCase
         ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->last_login_at);
 
         $this->get('/dashboard')->assertOk()->assertSee($user->full_name);
+    }
+
+    public function test_unverified_account_cannot_bypass_the_email_code_by_logging_in(): void
+    {
+        Mail::fake();
+
+        $user = User::factory()->create([
+            'email' => 'new@example.com',
+            'password' => 'Secret1234',
+            'email_verified_at' => null,
+        ]);
+
+        $this->post('/login', [
+            'email' => 'new@example.com',
+            'password' => 'Secret1234',
+        ])->assertRedirect(route('login.verify'));
+
+        $this->assertGuest();
+        $this->get('/dashboard')->assertRedirect(route('login'));
+
+        $this->assertDatabaseHas('verification_codes', [
+            'user_id' => $user->getKey(),
+            'purpose' => 'registration',
+        ]);
+
+        $code = '';
+        Mail::assertSent(VerificationCodeMail::class, function (VerificationCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return $mail->purpose === 'registration';
+        });
+
+        $this->post(route('login.verify.store'), ['code' => $code])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('welcome', true);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_dashboard_requires_a_session(): void

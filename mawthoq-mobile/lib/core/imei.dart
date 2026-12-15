@@ -3,7 +3,8 @@
 class Imei {
   const Imei._();
 
-  static String normalize(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+  static String normalize(String value) =>
+      value.replaceAll(RegExp(r'[^0-9]'), '');
 
   static bool passesLuhn(String digits) {
     if (digits.isEmpty || digits.length != 15) return false;

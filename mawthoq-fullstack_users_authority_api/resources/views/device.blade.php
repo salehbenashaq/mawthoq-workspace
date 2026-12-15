@@ -6,6 +6,7 @@
 <div class="container narrow dashboard-wrap">
     <a class="back-link" href="{{ route('dashboard') }}#devices">العودة إلى لوحة حسابي</a>
 
+    <div class="record-banner">
     <div class="page-head">
         <div>
             <span class="eyebrow">سجل الجهاز</span>
@@ -16,6 +17,7 @@
             </div>
         </div>
         <span class="badge plain">محفوظ في موثوق</span>
+    </div>
     </div>
 
     @if ($device->activeTheftReport !== null)

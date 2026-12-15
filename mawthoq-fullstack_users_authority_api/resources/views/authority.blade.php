@@ -4,7 +4,8 @@
 
 @section('content')
 <div class="container dashboard-wrap">
-    <div class="page-head" style="margin-bottom:22px">
+    <div class="authority-banner" style="margin-bottom:18px">
+    <div class="page-head">
         <div>
             <span class="eyebrow" style="margin-bottom:8px">إدارة المنصة</span>
             <h1>لوحة الجهات المختصة</h1>
@@ -12,53 +13,65 @@
         </div>
         <span class="badge approved plain">حساب إداري</span>
     </div>
+    </div>
+
+    @php
+        $arrow = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>';
+    @endphp
 
     <div class="grid stats" style="gap:12px">
-        <div class="stat">
+        <a class="stat" href="#accounts" title="الانتقال إلى أحدث الحسابات">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
             </span>
-            <b>{{ $stats['users'] }}</b><span>الحسابات</span>
-        </div>
-        <div class="stat">
+            <b>{{ $stats['users'] }}</b><span class="stat-label">الحسابات</span>
+            <span class="stat-cta">أحدث الحسابات {!! $arrow !!}</span>
+        </a>
+        <a class="stat" href="#device-record" title="فتح سجل جهاز بالـIMEI">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
             </span>
-            <b>{{ $stats['devices'] }}</b><span>الأجهزة المسجلة</span>
-        </div>
-        <div class="stat danger">
+            <b>{{ $stats['devices'] }}</b><span class="stat-label">الأجهزة المسجلة</span>
+            <span class="stat-cta">فتح سجل جهاز {!! $arrow !!}</span>
+        </a>
+        <a class="stat danger" href="#theft" title="الانتقال إلى بلاغات السرقة">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 3 20h18z"/><path d="M12 9v5M12 17h.01"/></svg>
             </span>
-            <b>{{ $stats['stolen'] }}</b><span>أجهزة مسروقة</span>
-        </div>
-        <div class="stat warn">
+            <b>{{ $stats['stolen'] }}</b><span class="stat-label">أجهزة مسروقة</span>
+            <span class="stat-cta">بلاغات السرقة {!! $arrow !!}</span>
+        </a>
+        <a class="stat warn" href="#transactions" title="الانتقال إلى المعاملات المعلقة">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             </span>
-            <b>{{ $stats['pending'] }}</b><span>معاملات قيد التعليق</span>
-        </div>
-        <div class="stat warn">
+            <b>{{ $stats['pending'] }}</b><span class="stat-label">معاملات قيد التعليق</span>
+            <span class="stat-cta">مراجعة المعاملات {!! $arrow !!}</span>
+        </a>
+        <a class="stat warn" href="#transactions" title="الانتقال إلى النزاعات المفتوحة">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18"/><path d="M4 7h16"/><path d="M6 7l-3 7h6zM18 7l-3 7h6z"/></svg>
             </span>
-            <b>{{ $stats['disputed'] }}</b><span>نزاعات مفتوحة</span>
-        </div>
-        <div class="stat warn">
+            <b>{{ $stats['disputed'] }}</b><span class="stat-label">نزاعات مفتوحة</span>
+            <span class="stat-cta">مراجعة النزاعات {!! $arrow !!}</span>
+        </a>
+        <a class="stat warn" href="#identities" title="الانتقال إلى طلبات توثيق الهوية">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.3 3-2.3s2.4.7 3 2.3"/><path d="M15 10h3M15 13h3"/></svg>
             </span>
-            <b>{{ $stats['identity_pending'] }}</b><span>هويات قيد المراجعة</span>
-        </div>
-        <div class="stat blue">
+            <b>{{ $stats['identity_pending'] }}</b><span class="stat-label">هويات قيد المراجعة</span>
+            <span class="stat-cta">طلبات التوثيق {!! $arrow !!}</span>
+        </a>
+        <div class="stat blue static">
             <span class="stat-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>
             </span>
-            <b>{{ $stats['holding_hours'] }}</b><span>ساعات التعليق</span>
+            <b>{{ $stats['holding_hours'] }}</b><span class="stat-label">ساعات التعليق</span>
+            <span class="stat-cta">سياسة المنصة</span>
         </div>
     </div>
 
-    <div class="card" style="margin-top:18px" id="device-record">
+    <div class="card anchor-target" style="margin-top:18px" id="device-record">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <div>
                 <h2 style="font-size:19px;margin-bottom:4px">سجل جهاز بالـIMEI</h2>
@@ -76,7 +89,7 @@
         </form>
     </div>
 
-    <div class="section-head">
+    <div class="section-head anchor-target" id="identities">
         <div>
             <h2>طلبات توثيق الهوية</h2>
             <p class="muted">{{ $identities->count() }} طلب بانتظار مطابقة الرقم مع صورة الوثيقة.</p>
@@ -114,22 +127,96 @@
                             </td>
                             <td class="mono" style="color:var(--deep);font-weight:700" data-label="الرقم المدخل">{{ $identity->national_id_or_passport }}</td>
                             <td class="muted" data-label="أُرسل في">{{ $identity->identity_submitted_at?->format('Y-m-d H:i') }}</td>
-                            <td style="min-width:380px" data-label="القرار">
-                                <form method="POST" action="{{ route('authority.identities.review', $identity) }}">
+                            <td style="min-width:340px" data-label="القرار">
+                                <form class="review-form" method="POST" action="{{ route('authority.identities.review', $identity) }}">
                                     @csrf @method('PATCH')
-                                    <div class="form-row">
+                                    <div class="review-line">
                                         <select name="decision" aria-label="قرار الهوية">
                                             <option value="approved">اعتماد</option>
                                             <option value="rejected">رفض</option>
                                         </select>
-                                        <label class="checkline" style="white-space:nowrap">
+                                        <label class="checkline">
                                             <input type="checkbox" name="number_matches" value="1">
-                                            الرقم مطابق
+                                            الرقم مطابق للصورة
                                         </label>
-                                        <input type="text" name="notes" placeholder="سبب الرفض" aria-label="ملاحظات">
-                                        <button class="btn small" type="submit">حفظ</button>
                                     </div>
+                                    <div class="review-line">
+                                        <input type="text" name="notes" placeholder="سبب الرفض (يظهر للمستخدم)" aria-label="ملاحظات">
+                                        <button class="btn small" type="submit">حفظ القرار</button>
+                                    </div>
+                                    <p class="help">الاعتماد يتطلب تأشير «الرقم مطابق»، والرفض يتطلب كتابة السبب.</p>
                                 </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
+
+    <div class="section-head">
+        <div>
+            <h2>قرارات التوثيق الأخيرة</h2>
+            <p class="muted">ما حُفظ من اعتماد أو رفض، مع السبب المكتوب لصاحب الحساب.</p>
+        </div>
+        <span class="badge plain">سجل محفوظ</span>
+    </div>
+    <div class="card">
+        @if ($identityDecisions->isEmpty())
+            <div class="empty">
+                <span class="empty-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z"/><path d="m9 10 2 2 4-4"/></svg>
+                </span>
+                <b>لا توجد قرارات توثيق بعد</b>
+                <span>بعد اعتماد أو رفض أي طلب سيظهر هنا قرارك مع سببه والتاريخ.</span>
+            </div>
+        @else
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr><th>الحساب</th><th>الرقم المدخل</th><th>القرار</th><th>السبب / الملاحظة</th><th>المراجع</th><th>الوثيقة</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach ($identityDecisions as $decision)
+                        @php
+                            $approved = $decision->identity_status->value === 'verified';
+                        @endphp
+                        <tr>
+                            <td data-label="الحساب">
+                                <strong>{{ $decision->full_name }}</strong>
+                                <div class="muted small">{{ $decision->email }}</div>
+                            </td>
+                            <td class="mono" data-label="الرقم المدخل">{{ $decision->national_id_or_passport ?? '—' }}</td>
+                            <td data-label="القرار">
+                                <div class="decision-cell">
+                                    <span class="badge {{ $approved ? 'approved' : 'rejected' }}">
+                                        {{ $approved ? 'معتمد' : 'مرفوض' }}
+                                    </span>
+                                    @if ($decision->is_verified)
+                                        <span class="muted small">الحساب موثّق</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td data-label="السبب">
+                                <div class="decision-note">
+                                    @if (filled($decision->identity_review_notes))
+                                        <b>{{ $approved ? 'ملاحظة' : 'سبب الرفض' }}:</b> {{ $decision->identity_review_notes }}
+                                    @else
+                                        {{ $approved ? 'اعتُمد الرقم بعد مطابقته مع صورة الوثيقة.' : 'لم يُكتب سبب.' }}
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="muted small" data-label="المراجع" style="white-space:nowrap">
+                                {{ $decision->identityReviewer?->full_name ?? 'حساب إداري' }}
+                                <div>{{ $decision->identity_reviewed_at?->format('Y-m-d H:i') }}</div>
+                            </td>
+                            <td data-label="الوثيقة">
+                                @if ($decision->id_document_path)
+                                    <a class="doc-link" href="{{ route('identity.document', $decision) }}" target="_blank" rel="noopener">عرض</a>
+                                @else
+                                    <span class="muted">—</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
@@ -189,7 +276,7 @@
         @endif
     </div>
 
-    <div class="section-head">
+    <div class="section-head anchor-target" id="theft">
         <div>
             <h2>بلاغات السرقة النشطة</h2>
             <p class="muted">{{ $reports->count() }} بلاغ يحتاج قراراً.</p>
@@ -237,7 +324,7 @@
         @endif
     </div>
 
-    <div class="section-head">
+    <div class="section-head anchor-target" id="transactions">
         <div>
             <h2>المعاملات المعلقة والنزاعات</h2>
             <p class="muted">{{ $transactions->count() }} معاملة تحتاج مراجعة.</p>
@@ -293,10 +380,12 @@
         @endif
     </div>
 
-    <div class="section-head">
+    <div class="section-head anchor-target" id="accounts">
         <div>
             <h2>أحدث الحسابات</h2>
-            <p class="muted">آخر 10 حسابات مسجلة في المنصة.</p>
+            <p class="muted">
+                آخر 10 حسابات مسجلة. معتمد {{ $stats['users_verified'] }} من {{ $stats['users'] }} حساباً.
+            </p>
         </div>
     </div>
     <div class="card">
@@ -316,22 +405,29 @@
                     </thead>
                     <tbody>
                     @foreach ($accounts as $account)
+                        @php
+                            $identity = ($account->identity_status ?? \App\Enums\IdentityStatus::Unsubmitted)->value;
+                            $approved = $identity === 'verified';
+                        @endphp
                         <tr>
                             <td data-label="الاسم"><strong>{{ $account->full_name }}</strong></td>
                             <td class="muted" data-label="البريد">{{ $account->email }}</td>
                             <td data-label="النوع">{{ \App\Support\Labels::userType($account->user_type->value) }}</td>
                             <td data-label="التوثيق">
-                                <span class="badge {{ $account->is_verified ? 'approved' : 'pending' }}">
-                                    {{ $account->is_verified ? 'موثّق' : 'غير موثّق' }}
-                                </span>
+                                <span class="badge {{ $approved ? 'approved' : 'unregistered' }}">{{ $approved ? 'معتمد' : 'غير معتمد' }}</span>
                             </td>
                             <td data-label="إجراء">
-                                @unless ($account->is_verified)
-                                    <form class="inline" method="POST" action="{{ route('authority.users.verify', $account) }}">
-                                        @csrf @method('PATCH')
-                                        <button class="btn small ghost" type="submit">توثيق</button>
-                                    </form>
-                                @endunless
+                                @if ($identity === 'pending')
+                                    <a class="btn small ghost" href="#identities">مراجعة الطلب</a>
+                                @elseif ($approved)
+                                    <span class="muted small">✓ لا إجراء مطلوب</span>
+                                @elseif ($identity === 'rejected')
+                                    <span class="muted small">بانتظار إعادة رفع الوثيقة</span>
+                                @elseif ($identity === 'unsubmitted')
+                                    <span class="muted small">لم تُرفع الهوية بعد</span>
+                                @else
+                                    <span class="muted small">لا إجراء مطلوب</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
